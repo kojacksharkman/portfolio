@@ -1,6 +1,5 @@
 const INSPECTOR = {
   active: false,
-  drawing: false,
   dragging: false,
   labels: true,
   yaw: -0.2,
@@ -47,22 +46,17 @@ function componentData() {
   return globalThis.PORTFOLIO_COMPONENTS[INSPECTOR.project.slug];
 }
 const componentLabelLayouts = new WeakMap();
-function drawComponentMarkers(
-  records,
-  context,
-  slug = activeProject.slug,
-  view = "story",
-) {
-  if (INSPECTOR.drawing && !INSPECTOR.labels) return;
-  const components = globalThis.PORTFOLIO_COMPONENTS[slug];
+function drawComponentMarkers(records, context) {
+  if (!INSPECTOR.labels) return;
+  const slug = INSPECTOR.project.slug;
+  const components = componentData();
   const bounds = context.canvas.getBoundingClientRect(),
     compact = bounds.width < 600;
-  const now = performance.now(),
-    mode = INSPECTOR.drawing ? "inspect" : view;
+  const now = performance.now();
   let layouts = componentLabelLayouts.get(context.canvas);
   if (!layouts)
     componentLabelLayouts.set(context.canvas, (layouts = new Map()));
-  const key = slug + ":" + mode;
+  const key = slug;
   let layout = layouts.get(key);
   if (
     !layout ||
@@ -87,9 +81,9 @@ function drawComponentMarkers(
   context.textAlign = "left";
   context.textBaseline = "middle";
   const occupied = [],
-    gap = 8,
+    gap = compact ? 4 : 8,
     maxWidth = compact ? 105 : 165;
-  if (INSPECTOR.drawing) {
+  {
     const hint = document
       .querySelector(".inspect-hint")
       .getBoundingClientRect();
@@ -99,25 +93,6 @@ function drawComponentMarkers(
       top: hint.top - bounds.top - 4,
       bottom: hint.bottom - bounds.top + 4,
     });
-  }
-  if (!INSPECTOR.drawing && detailMix > 0.5) {
-    // Callouts also avoid the HTML chapter rail and keyboard component controls.
-    for (const selector of [
-      "#bar",
-      "#chapter-nav",
-      "#model-legend",
-      "#inspect-actions",
-    ]) {
-      const element = document.querySelector(selector);
-      if (element.hidden) continue;
-      const rect = element.getBoundingClientRect();
-      occupied.push({
-        left: rect.left - 4,
-        right: rect.right + 4,
-        top: rect.top - 4,
-        bottom: rect.bottom + 4,
-      });
-    }
   }
   const extents = records.map((r) => ({
     left: Math.min(...r.points.map((p) => p[0])),
@@ -147,10 +122,11 @@ function drawComponentMarkers(
         lines[lines.length - 1] += " " + word;
       else lines.push(word);
     }
+    const padding = compact ? 5 : 8;
     const width =
       Math.ceil(Math.max(...lines.map((l) => context.measureText(l).width))) +
-      16;
-    const height = lines.length * 14 + 8,
+      2 * padding;
+    const height = lines.length * 14 + (compact ? 5 : 8),
       shape = extents[i];
     const previous = layout.labels.get(record.id);
     const centerX = (shape.left + shape.right) / 2,
@@ -160,10 +136,10 @@ function drawComponentMarkers(
     // The preferred side travels continuously around the projected component
     // with the camera angle; collision avoidance can gently steer it away.
     const angle =
-      -Math.PI / 2 +
-      record.cameraYaw +
+      (record.y > bounds.height * 0.56 ? Math.PI / 2 : -Math.PI / 2) +
+      record.cameraYaw * (compact ? 0.48 : 1) +
       record.cameraPitch * 0.2 +
-      ((i % 3) - 1) * 0.15;
+      ((i % 3) - 1) * (compact ? 0.04 : 0.15);
     const candidates = [];
     for (const offset of [
       0,
@@ -251,7 +227,7 @@ function drawComponentMarkers(
     context.strokeRect(x, y, width, height);
     context.fillStyle = selected ? "#fff" : "#ddd";
     lines.forEach((text, row) =>
-      context.fillText(text, x + 8, y + 11 + row * 14),
+      context.fillText(text, x + padding, y + (compact ? 9.5 : 11) + row * 14),
     );
   });
   context.restore();
@@ -260,17 +236,10 @@ function prepareInspector(project) {
   INSPECTOR.project = project;
   INSPECTOR.selected = null;
   document.getElementById("component-panel").hidden = true;
-  const key = document.getElementById("model-legend"),
-    index = document.getElementById("component-index");
-  key.replaceChildren();
+  const index = document.getElementById("component-index");
   index.replaceChildren();
   globalThis.PORTFOLIO_COMPONENTS[project.slug].forEach((item, i) => {
     const label = String(i + 1).padStart(2, "0") + " " + item.name;
-    const entry = document.createElement("button");
-    entry.textContent = label;
-    entry.dataset.component = item.id;
-    entry.onclick = () => openInspector(item.id);
-    key.append(entry);
     const button = document.createElement("button");
     button.textContent = label;
     button.dataset.component = item.id;
@@ -282,6 +251,7 @@ function prepareInspector(project) {
     project.name + " / Inspect";
 }
 function openInspector(id = null) {
+  globalThis.JOURNEY.suspendReader();
   INSPECTOR.active = true;
   INSPECTOR.yaw = -0.2;
   INSPECTOR.pitch = 0.36;
@@ -303,6 +273,7 @@ function closeInspector() {
   document.getElementById("inspector").hidden = true;
   document.getElementById("inside").classList.remove("inspection-open");
   document.getElementById("inspector").classList.remove("is-dragging");
+  globalThis.JOURNEY.resumeReader();
   document.getElementById("inspect-open").focus({ preventScroll: true });
 }
 function selectComponent(id) {
@@ -345,7 +316,7 @@ function closeComponent() {
     .forEach((button) => button.setAttribute("aria-pressed", "false"));
   document.getElementById("inspect-canvas").focus({ preventScroll: true });
 }
-function renderInspector() {
+function renderInspector(time) {
   const canvas = document.getElementById("inspect-canvas"),
     context = canvas.getContext("2d"),
     rect = canvas.getBoundingClientRect();
@@ -358,31 +329,15 @@ function renderInspector() {
     canvas.height = height;
   }
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context.fillStyle = "#050505";
-  context.fillRect(0, 0, rect.width, rect.height);
-  const saved = g;
-  g = context;
-  INSPECTOR.drawing = true;
-  const unit = Math.min(rect.width * 0.27, rect.height * 0.3) * INSPECTOR.zoom;
-  context.save();
-  context.translate(rect.width / 2, rect.height * 0.47);
-  context.scale(unit, unit);
-  context.lineWidth = 1 / unit;
-  INSPECTOR.records = projectArtifact(activeProject.slug, 0, 1);
-  context.restore();
+  context.clearRect(0, 0, rect.width, rect.height);
+  if (!globalThis.SCULPTURES) return;
+  INSPECTOR.records = globalThis.SCULPTURES.inspect(
+    INSPECTOR,
+    context,
+    rect,
+    time,
+  );
   drawComponentMarkers(INSPECTOR.records, context);
-  context.save();
-  context.strokeStyle = "#222";
-  context.lineWidth = 1;
-  context.beginPath();
-  context.moveTo(20, rect.height - 38);
-  context.lineTo(65, rect.height - 38);
-  context.moveTo(20, rect.height - 38);
-  context.lineTo(20, rect.height - 83);
-  context.stroke();
-  context.restore();
-  INSPECTOR.drawing = false;
-  g = saved;
   canvas.dataset.rotation =
     INSPECTOR.yaw.toFixed(3) + "," + INSPECTOR.pitch.toFixed(3);
   canvas.dataset.zoom = INSPECTOR.zoom.toFixed(2);
@@ -396,13 +351,15 @@ function hitComponent(x, y) {
     });
     if (label) return label;
   }
+  const id = globalThis.SCULPTURES?.pick(x, y);
+  if (id) return INSPECTOR.records.find((record) => record.id === id);
   return INSPECTOR.records
     .filter((record) => polygonContains(record.polygon, x, y))
     .sort((a, b) => a.depth - b.depth)[0];
 }
 function trapInspectorFocus(event) {
   const candidates = [
-    ...document.querySelectorAll("#inspector button,#inspect-canvas"),
+    ...document.querySelectorAll("#back, #inspector button, #inspect-canvas"),
   ].filter((node) => !node.closest("[hidden]") && node.getClientRects().length);
   const first = candidates[0],
     last = candidates.at(-1);
@@ -414,8 +371,7 @@ function trapInspectorFocus(event) {
     first.focus();
   }
 }
-document.getElementById("inspect-open").onclick = () => openInspector();
-document.getElementById("inspect-close").onclick = closeInspector;
+
 document.getElementById("component-close").onclick = closeComponent;
 document.getElementById("inspect-reset").onclick = () => {
   INSPECTOR.yaw = -0.2;
@@ -520,6 +476,9 @@ inspectCanvas.addEventListener("keydown", (event) => {
 globalThis.MODEL_VIEWER = {
   modelHull,
   prepareInspector,
+  openInspector,
+  closeComponent,
+  closeInspector,
   renderInspector,
   trapInspectorFocus,
 };

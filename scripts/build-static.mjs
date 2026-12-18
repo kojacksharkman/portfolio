@@ -1,6 +1,8 @@
 import { copyFile, cp, mkdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { build } from "vite";
+import { copyLenis } from "./vendor-lenis.mjs";
 const root = path.dirname(
   fileURLToPath(new URL("../package.json", import.meta.url)),
 );
@@ -13,8 +15,12 @@ for (const name of [
   "script.js",
   "projects.js",
   "components.js",
+  "component-art.js",
   "inspector.js",
   "navigation.js",
+  "journey.js",
+  "flight.js",
+  "signals.js",
   "favicon.svg",
 ]) {
   await copyFile(path.join(root, name), path.join(output, name));
@@ -22,4 +28,25 @@ for (const name of [
 await cp(path.join(root, "assets"), path.join(output, "assets"), {
   recursive: true,
 });
+await copyLenis(output);
+// Bundle only the ES module and Three.js. Keep the rest of the static
+// site and its relative URLs unchanged for subdirectory deployments.
+await build({
+  root,
+  configFile: false,
+  publicDir: false,
+  build: {
+    outDir: output,
+    emptyOutDir: false,
+    lib: {
+      entry: path.join(root, "sculptures.js"),
+      formats: ["es"],
+      fileName: () => "sculptures.js",
+    },
+  },
+});
+await copyFile(
+  path.join(root, "node_modules/three/LICENSE"),
+  path.join(output, "vendor/three-LICENSE.txt"),
+);
 console.log("Built static portfolio files in dist/");

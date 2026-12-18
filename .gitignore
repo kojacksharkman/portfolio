@@ -16,3 +16,6 @@ output/
 # Local browser review evidence
 docs/about-portrait/
 docs/navigation/
+
+vendor/
+docs/scroll-journey/

@@ -2,9 +2,8 @@ const PROJECTS = globalThis.PORTFOLIO_PROJECTS;
 const $ = (s) => document.querySelector(s),
   c = $("#c"),
   inside = $("#inside");
-let g = c.getContext("2d");
-const calm = matchMedia("(prefers-reduced-motion: reduce)"),
-  TAU = Math.PI * 2;
+const g = c.getContext("2d");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const stars = Array.from({ length: 320 }, () => [
@@ -14,16 +13,13 @@ const stars = Array.from({ length: 320 }, () => [
 ]);
 let W,
   H,
-  U,
   state = 0,
   time = 0,
-  last = 0,
-  al = 1;
+  last = 0;
 function size() {
-  const d = Math.min(devicePixelRatio, 2);
+  const d = Math.min(devicePixelRatio, innerWidth <= 700 ? 1.5 : 2);
   W = innerWidth;
   H = innerHeight;
-  U = Math.min(W * 0.42, H * 0.27);
   c.width = W * d;
   c.height = H * d;
   g.setTransform(d, 0, 0, d, 0, 0);
@@ -32,622 +28,95 @@ addEventListener("resize", size);
 size();
 const clamp = (t, min = 0, max = 1) => Math.max(min, Math.min(max, t)),
   ease = (t) => t * t * (3 - 2 * t);
-const ink = (a) =>
-  (g.strokeStyle = g.fillStyle = "rgba(255,255,255," + a * al + ")");
-const line = (...p) => {
-  g.beginPath();
-  g.moveTo(p[0], p[1]);
-  for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
-  g.stroke();
-};
-const oval = (x, y, a, b) => {
-  g.beginPath();
-  g.ellipse(x, y, a, b, 0, 0, TAU);
-  g.stroke();
-};
-const dust = Array.from({ length: 1100 }, (_, i) => {
-  const t = rnd();
-  return [
-    t * 1.7 + 0.03,
-    t * 7 + ((i % 3) * TAU) / 3 + (rnd() - 0.5) * 0.8,
-    rnd(),
-    (rnd() - 0.5) * 0.08,
-  ];
-});
-function galaxy() {
-  for (const [r, a, b, y] of dust) {
-    const q = a + time * 0.06,
-      s = b * 0.016 + 0.004;
-    ink(0.25 + b * 0.75 * (1 - r / 2.2));
-    g.fillRect(
-      Math.cos(q) * r,
-      Math.sin(q) * r * 0.42 + y + Math.cos(q) * r * 0.14,
-      s,
-      s,
-    );
-  }
-  for (let i = 1; i < 9; i++) {
-    ink(0.5 - i * 0.055);
-    oval(0, 0, i * 0.035, i * 0.022);
-  }
-}
-// Project artifacts: small spatial models of what each project does.
-function projectArtifact(slug, layer = 0, unfold = 0) {
-  const focusMaps = {
-    geodispatch: [
-      [1, 1, 1, 0.35],
-      [1, 1, 1, 0.25],
-      [0.2, 1, 0.5, 0.2],
-      [0.15, 0.4, 1, 0.2],
-      [0.15, 0.2, 0.25, 1],
-      [0.65, 0.8, 0.8, 0.8],
-    ],
-    webserv: [
-      [1, 1, 1],
-      [1, 0.18, 0.18],
-      [0.25, 1, 0.25],
-      [0.18, 0.3, 1],
-      [1, 1, 1],
-    ],
-    "ft-irc": [
-      [1, 1, 1],
-      [1, 0.25, 0.25],
-      [0.5, 1, 0.5],
-      [0.4, 0.4, 1],
-      [0.3, 1, 1],
-    ],
-    inception: [
-      [1, 1, 1],
-      [0.6, 1, 0.25],
-      [1, 0.5, 0.25],
-      [0.25, 0.6, 1],
-      [0.6, 1, 0.3],
-    ],
-  };
-  let group = 0;
-  const maps = focusMaps[slug],
-    at = Math.min(maps.length - 1, Math.floor(layer)),
-    t = ease(clamp(layer - at));
-  const strength = () => {
-    const a = maps[at][group] ?? 1,
-      b = maps[Math.min(at + 1, maps.length - 1)][group] ?? 1;
-    return INSPECTOR.drawing ? 1 : 1 - unfold + unfold * (a + (b - a) * t);
-  };
-  const interactive = INSPECTOR.drawing;
-  const yaw = interactive
-      ? INSPECTOR.yaw
-      : -0.42 + unfold * 0.22 + Math.sin(time * 0.09) * 0.035,
-    pitch = interactive ? INSPECTOR.pitch : 0.48 - unfold * 0.12;
-  const records = new Map();
-  const projectionTransform = g.getTransform();
-  const pixelRatio = g.canvas.width / g.canvas.getBoundingClientRect().width;
-  let componentId = null;
-  const mark = (id, vertices) => {
-    if (!id) return;
-    const transform = projectionTransform,
-      ratio = pixelRatio;
-    const record = records.get(id) || { id, points: [], depth: 0, count: 0 };
-    vertices.forEach((vertex) => {
-      const p = point(vertex);
-      record.points.push([
-        (transform.a * p[0] + transform.c * p[1] + transform.e) / ratio,
-        (transform.b * p[0] + transform.d * p[1] + transform.f) / ratio,
-      ]);
-      record.depth += p.depth;
-      record.count++;
-    });
-    records.set(id, record);
-  };
-  const point = ([x, y, z]) => {
-    y += (group - 1) * unfold * 0.06;
-    const rx = x * Math.cos(yaw) + z * Math.sin(yaw),
-      rz = -x * Math.sin(yaw) + z * Math.cos(yaw);
-    const ry = y * Math.cos(pitch) - rz * Math.sin(pitch),
-      depth = y * Math.sin(pitch) + rz * Math.cos(pitch);
-    const perspective = 4 / (4 + depth);
-    const projected = [rx * perspective, ry * perspective];
-    projected.depth = depth;
-    return projected;
-  };
-  const path = (vertices, opacity = 0.35) => {
-    ink(
-      opacity *
-        strength() *
-        (interactive && INSPECTOR.selected
-          ? componentId === INSPECTOR.selected
-            ? 1
-            : 0.35
-          : 1),
-    );
-    line(...vertices.flatMap(point));
-  };
-  // Every icon is built from spatial vertices, so it keeps its form on rotation.
-  const symbol = (kind, id, x, y, z, size = 1) => {
-    componentId = id;
-    const vertices = [];
-    const stroke = (points, opacity = 0.75) => {
-      const world = points.map(([a, b, c = 0]) => [
-        x + a * size,
-        y + b * size,
-        z + c * size,
-      ]);
-      vertices.push(...world);
-      path(world, opacity);
-    };
-    const ring = (height, radius = 0.3) =>
-      stroke(
-        Array.from({ length: 33 }, (_, i) => {
-          const angle = (i / 32) * TAU;
-          return [Math.cos(angle) * radius, height, Math.sin(angle) * radius];
-        }),
-        0.65,
-      );
-    const frame = (outline, depth = 0.07) => {
-      stroke([...outline, outline[0]]);
-      stroke(
-        [...outline, outline[0]].map(([a, b]) => [a, b, depth]),
-        0.3,
-      );
-      outline.forEach(([a, b]) =>
-        stroke(
-          [
-            [a, b, 0],
-            [a, b, depth],
-          ],
-          0.35,
-        ),
-      );
-    };
-    const rows = (count = 3) => {
-      for (let i = 0; i < count; i++)
-        stroke(
-          [
-            [-0.2, -0.12 + i * 0.12, -0.01],
-            [i % 2 ? 0.1 : 0.2, -0.12 + i * 0.12, -0.01],
-          ],
-          0.5,
-        );
-    };
-    if (kind === "database" || kind === "storage") {
-      [-0.3, -0.1, 0.1, 0.3].forEach((h) => ring(h));
-      [-1, 1].forEach((side) =>
-        stroke([
-          [side * 0.3, -0.3, 0],
-          [side * 0.3, 0.3, 0],
-        ]),
-      );
-      if (kind === "storage")
-        stroke(
-          [
-            [-0.15, 0.42, 0],
-            [0.15, 0.42, 0],
-          ],
-          0.5,
-        );
-    } else if (kind === "gateway") {
-      frame(
-        [
-          [-0.32, 0.3],
-          [-0.32, -0.3],
-          [0.32, -0.3],
-          [0.32, 0.3],
-          [0.17, 0.3],
-          [0.17, -0.12],
-          [-0.17, -0.12],
-          [-0.17, 0.3],
-        ],
-        0.22,
-      );
-      stroke([
-        [-0.11, -0.37],
-        [-0.11, -0.49],
-        [0, -0.56],
-        [0.11, -0.49],
-        [0.11, -0.37],
-        [-0.11, -0.37],
-      ]);
-      stroke([
-        [-0.11, -0.37],
-        [-0.11, -0.23],
-        [0.11, -0.23],
-        [0.11, -0.37],
-      ]);
-    } else if (kind === "validator") {
-      frame(
-        [
-          [-0.32, -0.32],
-          [0.32, -0.32],
-          [0.32, 0.02],
-          [0, 0.38],
-          [-0.32, 0.02],
-        ],
-        0.1,
-      );
-      stroke(
-        [
-          [-0.17, -0.02, -0.02],
-          [-0.04, 0.1, -0.02],
-          [0.18, -0.15, -0.02],
-        ],
-        1,
-      );
-    } else if (kind === "bot") {
-      frame(
-        [
-          [-0.3, -0.23],
-          [0.3, -0.23],
-          [0.3, 0.25],
-          [-0.3, 0.25],
-        ],
-        0.22,
-      );
-      [-0.13, 0.13].forEach((a) =>
-        stroke(
-          [
-            [a, -0.1, -0.01],
-            [a, 0, -0.01],
-          ],
-          1,
-        ),
-      );
-      stroke([
-        [-0.12, 0.13, -0.01],
-        [0.12, 0.13, -0.01],
-      ]);
-      stroke([
-        [0, -0.23],
-        [0, -0.4],
-        [0.08, -0.4],
-      ]);
-      [-1, 1].forEach((a) =>
-        stroke([
-          [a * 0.3, -0.08],
-          [a * 0.4, -0.08],
-          [a * 0.4, 0.12],
-          [a * 0.3, 0.12],
-        ]),
-      );
-    } else if (kind === "router") {
-      ring(0, 0.14);
-      [
-        [-0.34, -0.28],
-        [0.34, -0.28],
-        [-0.34, 0.28],
-        [0.34, 0.28],
-      ].forEach(([a, b]) => {
-        stroke([
-          [0, 0, 0],
-          [a, b, 0],
-        ]);
-        stroke([
-          [a - 0.06, b - 0.06],
-          [a + 0.06, b - 0.06],
-          [a + 0.06, b + 0.06],
-          [a - 0.06, b + 0.06],
-          [a - 0.06, b - 0.06],
-        ]);
-      });
-    } else if (kind === "chat") {
-      frame(
-        [
-          [-0.34, -0.24],
-          [0.34, -0.24],
-          [0.34, 0.16],
-          [-0.08, 0.16],
-          [-0.24, 0.32],
-          [-0.24, 0.16],
-          [-0.34, 0.16],
-        ],
-        0.08,
-      );
-      rows(2);
-    } else if (kind === "document" || kind === "logs" || kind === "response") {
-      if (kind === "logs") {
-        stroke(
-          [
-            [-0.17, -0.4, 0.08],
-            [0.35, -0.4, 0.08],
-            [0.35, 0.22, 0.08],
-          ],
-          0.4,
-        );
-        stroke(
-          [
-            [-0.12, -0.45, 0.16],
-            [0.4, -0.45, 0.16],
-            [0.4, 0.17, 0.16],
-          ],
-          0.25,
-        );
-      }
-      frame([
-        [-0.27, -0.34],
-        [0.1, -0.34],
-        [0.27, -0.17],
-        [0.27, 0.34],
-        [-0.27, 0.34],
-      ]);
-      stroke([
-        [0.1, -0.34],
-        [0.1, -0.17],
-        [0.27, -0.17],
-      ]);
-      rows();
-      if (kind === "response")
-        stroke(
-          [
-            [0.05, 0.22, -0.02],
-            [0.22, 0.22, -0.02],
-            [0.14, 0.15, -0.02],
-          ],
-          1,
-        );
-    } else if (kind === "packet") {
-      frame(
-        [
-          [-0.34, -0.2],
-          [0.34, -0.2],
-          [0.34, 0.2],
-          [-0.34, 0.2],
-        ],
-        0.12,
-      );
-      stroke([
-        [-0.34, -0.2, -0.01],
-        [0, 0.05, -0.01],
-        [0.34, -0.2, -0.01],
-      ]);
-    } else {
-      // A screen with browser chrome and actual chart/content marks.
-      frame(
-        [
-          [-0.38, -0.28],
-          [0.38, -0.28],
-          [0.38, 0.23],
-          [-0.38, 0.23],
-        ],
-        0.1,
-      );
-      stroke(
-        [
-          [-0.38, -0.16, -0.01],
-          [0.38, -0.16, -0.01],
-        ],
-        0.45,
-      );
-      [-0.29, -0.22, -0.15].forEach((a) =>
-        stroke([
-          [a, -0.22, -0.01],
-          [a + 0.025, -0.22, -0.01],
-        ]),
-      );
-      if (kind === "dashboard") {
-        stroke(
-          [
-            [-0.28, 0.12, -0.01],
-            [-0.13, -0.03, -0.01],
-            [0, 0.06, -0.01],
-            [0.2, -0.09, -0.01],
-            [0.29, -0.02, -0.01],
-          ],
-          1,
-        );
-        stroke(
-          [
-            [-0.28, -0.07, -0.01],
-            [-0.28, 0.16, -0.01],
-            [0.29, 0.16, -0.01],
-          ],
-          0.4,
-        );
-      } else rows(2);
-      stroke(
-        [
-          [0, 0.23, 0.05],
-          [0, 0.37, 0.05],
-          [-0.2, 0.37, 0.05],
-          [0.2, 0.37, 0.05],
-        ],
-        0.55,
-      );
-    }
-    mark(id, vertices);
-    componentId = null;
-  };
-  const packet = (a, b, offset = 0) => {
-    const t = calm.matches ? 0.5 : (time * 0.22 + offset) % 1,
-      p = a.map((v, i) => v + (b[i] - v) * t),
-      [x, y] = point(p);
-    ink(0.9 * strength());
-    g.fillRect(x - 0.018, y - 0.018, 0.036, 0.036);
-  };
-  if (slug === "geodispatch") {
-    const height = (x, z) =>
-      0.4 -
-      0.35 * Math.exp(-((x + 0.45) ** 2 + (z - 0.2) ** 2) * 3) -
-      0.2 * Math.exp(-((x - 0.6) ** 2 + (z + 0.45) ** 2) * 5);
-    componentId = "terrain";
-    for (let row = 0; row <= 12; row++) {
-      const v = -1.2 + row * 0.2;
-      path(
-        Array.from({ length: 25 }, (_, i) => {
-          const x = -1.2 + i * 0.1;
-          return [x, height(x, v), v];
-        }),
-        0.22,
-      );
-      path(
-        Array.from({ length: 25 }, (_, i) => {
-          const z = -1.2 + i * 0.1;
-          return [v, height(v, z), z];
-        }),
-        0.22,
-      );
-    }
-    mark("terrain", [
-      [-1.2, 0.4, -1.2],
-      [1.2, 0.4, -1.2],
-      [1.2, 0.4, 1.2],
-      [-1.2, 0.4, 1.2],
-    ]);
-    componentId = null;
-    group = 1;
-    const sites = [
-      [-0.8, -0.35, 0.15, "dashboard", "metrics"],
-      [0.1, -0.45, -0.65, "logs", "logs"],
-      [0.9, -0.3, 0.55, "gateway", "health"],
-    ];
-    sites.forEach(([x, y, z, kind, id], i) => {
-      symbol(kind, id, x, y, z, 0.65);
-      const start = [x, y + 0.25, z],
-        end = [0, -0.95, 0];
-      group = 2;
-      path([start, end], 0.3);
-      packet(start, end, i * 0.27);
-      group = 1;
-    });
-    group = 2;
-    symbol("router", "coordination", 0, -0.95, 0, 0.65);
-    group = 3;
-    symbol("database", "recovery", 0, 0.85, 0.4, 0.85);
-  } else if (slug === "webserv") {
-    const stages = [-0.85, 0, 0.85];
-    stages.forEach((x, i) => {
-      group = i;
-      symbol(
-        ["document", "validator", "response"][i],
-        ["parser", "validator", "serializer"][i],
-        x,
-        0,
-        0,
-        0.85,
-      );
-      if (i < 2) {
-        const a = [x + 0.3, 0, 0],
-          b = [stages[i + 1] - 0.3, 0, 0];
-        path([a, b], 0.45);
-        packet(a, b, i * 0.4);
-      }
-    });
-    group = 0;
-    symbol("packet", "input", -1.45, -0.55, 0.1, 0.55);
-    path(
-      [
-        [-1.45, -0.4, 0.1],
-        [-1.45, 0, 0],
-        [-1.1, 0, 0],
-      ],
-      0.4,
-    );
-    packet([-1.45, -0.4, 0.1], [-1.1, 0, 0]);
-    group = 2;
-    symbol("packet", "output", 1.45, 0.55, 0.1, 0.55);
-    path(
-      [
-        [1.1, 0, 0],
-        [1.45, 0, 0],
-        [1.45, 0.4, 0.1],
-      ],
-      0.4,
-    );
-    packet([1.1, 0, 0], [1.45, 0.4, 0.1], 0.6);
-  } else if (slug === "ft-irc") {
-    symbol("bot", "bot", 0, 0, 0, 0.9);
-    const peers = [
-      [-1, -0.7, 0.3, "chat", "public"],
-      [0.95, -0.65, -0.25, "chat", "private"],
-      [-0.95, 0.55, -0.35, "router", "commands"],
-      [0.9, 0.6, 0.45, "database", "store"],
-    ];
-    peers.forEach(([x, y, z, kind, id], i) => {
-      group = 2;
-      symbol(kind, id, x, y, z, 0.65);
-      group = 1;
-      path(
-        [
-          [x, y, z],
-          [0, 0, 0],
-        ],
-        0.25,
-      );
-      if (i % 2) packet([0, 0, 0], [x, y, z], i * 0.18);
-      else packet([x, y, z], [0, 0, 0], i * 0.18);
-    });
-  } else {
-    const services = [
-      [-0.85, -0.6, -0.35, "gateway", "nginx"],
-      [0.3, -0.6, -0.35, "application", "wordpress"],
-      [-0.85, 0.2, -0.35, "database", "mariadb"],
-      [0.25, 0.2, -0.35, "application", "adminer"],
-      [0.85, -0.25, 0.65, "dashboard", "portainer"],
-    ];
-    services.forEach(([x, y, z, kind, id], i) => {
-      group = i < 3 ? 0 : 1;
-      symbol(kind, id, x, y, z, 0.75);
-      const a = [x, y + 0.2, z],
-        b = [0, 0.75, 0.3];
-      group = 1;
-      path([a, b], 0.22);
-      packet(a, b, i * 0.17);
-    });
-    symbol("router", "network", -0.8, 0.8, 0.65, 0.65);
-    group = 2;
-    symbol("storage", "volumes", 0.4, 0.95, 0.5, 0.8);
-  }
-  return [...records.values()].map((record) => ({
-    ...record,
-    cameraYaw: yaw,
-    cameraPitch: pitch,
-    polygon: modelHull(record.points),
-    x: record.points.reduce((sum, p) => sum + p[0], 0) / record.count,
-    y: record.points.reduce((sum, p) => sum + p[1], 0) / record.count,
-    depth: record.depth / record.count,
-  }));
-}
-const scenes = [
-  galaxy,
-  null,
-  ...PROJECTS.map((project) => () => projectArtifact(project.slug)),
-  null,
-  galaxy,
-];
 let activeProject = PROJECTS[0],
   returnButton = null;
 let detailMix = 0,
   detailTarget = 0,
-  detailLayer = 0,
   lastChapter = -1;
-const modes = {
-  geodispatch: ["Detect", "Observe", "Recover"],
-  webserv: ["Parse", "Validate", "Serialize"],
-  "ft-irc": ["Receive", "Route", "Reply"],
-  inception: ["Build", "Connect", "Persist"],
-};
-function show1(n, scale, a) {
-  if (a < 0.01 || !scenes[n]) return;
-  al = a;
-  g.save();
-  g.translate(W / 2, H * 0.37);
-  const fit = W < 700 && n >= 2 && n < PROJECTS.length + 2 ? 0.78 : 1;
-  g.scale(U * scale * fit, U * scale * fit);
-  g.lineWidth = 1 / (U * scale * fit);
-  const records = scenes[n](n);
-  g.restore();
-  if (records && a > 0.95 && scale < 1.15)
-    drawComponentMarkers(records, g, PROJECTS[n - 2].slug, "preview");
-  al = 1;
+const mainPanels = [...document.querySelectorAll("main > section > .hold")];
+const fog = $("#fog");
+const stages = mainPanels.map((panel) => {
+  panel.classList.add("journey-scene");
+  return {
+    panel,
+    card: panel.querySelector(".project-window"),
+    button: panel.querySelector("[data-project]"),
+  };
+});
+const picker = $("#project-picker");
+const shortcuts = stages
+  .filter((stage) => stage.card)
+  .map(({ panel, card }) => {
+    const anchor = element("a", card.querySelector("h2").textContent, picker);
+    anchor.href = "#" + panel.parentElement.id;
+    return anchor;
+  });
+const signalMap = globalThis.createSignalMap($("#signal-map"), shortcuts);
+function updatePicker(open) {
+  const show = !open && state >= 1.65 && state <= PROJECTS.length + 1.35;
+  if (picker.hidden === show) picker.hidden = !show;
+  if (!show) return;
+  shortcuts.forEach((anchor, i) => {
+    const current = Math.round(state) === i + 2;
+    if (current !== anchor.hasAttribute("aria-current")) {
+      if (current) anchor.setAttribute("aria-current", "location");
+      else anchor.removeAttribute("aria-current");
+    }
+  });
 }
-// The same artifact becomes an exploded, highlighted model inside the project.
-function system(layer, unfold) {
-  // Leave room for the chapter rail above and the component controls below.
-  const fit = W < 700 ? 0.46 : 0.58;
-  g.save();
-  g.translate(W / 2, H * (0.35 - 0.01 * unfold));
-  g.scale(U * fit, U * fit);
-  g.lineWidth = 1 / (U * fit);
-  const records = projectArtifact(activeProject.slug, layer, unfold);
-  g.restore();
-  drawComponentMarkers(records, g);
+let fogTime = 0;
+let slowFrames = 0;
+let lightEffects = false;
+let lastState = NaN;
+let lastCalm;
+function updateStages() {
+  if (lastState === state && lastCalm === calm.matches) return;
+  lastState = state;
+  lastCalm = calm.matches;
+  stages.forEach(({ panel, card, button }, index) => {
+    const pose = card
+      ? FLIGHT.windowPose(index, state, calm.matches)
+      : FLIGHT.station(index, state, calm.matches);
+    const alpha = card ? pose.alpha : pose.textAlpha;
+    if (alpha < 0.001 && panel.inert && panel.style.visibility === "hidden")
+      return;
+    const active = alpha > 0.65 && (!card || pose.copy > 0.65);
+    panel.inert = !active;
+    panel.style.visibility = alpha < 0.001 ? "hidden" : "visible";
+    panel.style.opacity = String(alpha);
+    if (card) {
+      button.disabled = !active;
+      card.style.transform = calm.matches
+        ? "none"
+        : `perspective(1400px) translate3d(${pose.x}vw,${pose.y}vh,0) rotateY(${pose.yaw}deg) rotateX(${pose.pitch}deg) scale(${pose.scale})`;
+      card.style.clipPath = FLIGHT.aperture(index, pose.cut, index >= state);
+      card.style.setProperty("--halo", pose.copy);
+      card.style.setProperty("--copy", pose.copy);
+      card.style.setProperty("--magnify", 1 + pose.peel * 0.45);
+    } else {
+      panel.style.transform = calm.matches
+        ? "none"
+        : `translate3d(${pose.x * 16}px,${pose.y * 14}px,0)`;
+    }
+  });
+}
+// Keep motion responsive on slower devices. Disable costly compositing first.
+function updateAtmosphere(dt, speed) {
+  if (!lightEffects && !document.hidden && dt < 120) {
+    slowFrames = Math.max(0, slowFrames + (dt > (W < 700 ? 34 : 21) ? 1 : -1));
+    if (slowFrames > 14) {
+      lightEffects = true;
+      document.body.classList.add("light-effects");
+      lastState = NaN;
+    }
+  }
+  if (!calm.matches) fogTime += (Math.min(dt, 50) * (1 + speed * 8)) / 1000;
+  fog.style.transform = `translate3d(${Math.sin(fogTime * 0.09) * 6}%,${Math.cos(fogTime * 0.06) * 5}%,0)`;
+  const blur =
+    lightEffects || speed < 0.05
+      ? "none"
+      : `blur(${(speed * 1.2).toFixed(2)}px)`;
+  document.body.style.setProperty("--type-focus", blur);
 }
 function element(tag, text, parent) {
   const node = document.createElement(tag);
@@ -662,25 +131,45 @@ function loadProject(project) {
   inside.setAttribute("aria-label", project.name);
   const content = $("#project-content");
   content.replaceChildren();
-  project.chapters.forEach((chapter, i) => {
-    const section = document.createElement("section"),
-      hold = document.createElement("div");
-    hold.className = "hold";
+  $("#reader-name").textContent = project.name;
+  const walk = element("div", "", content);
+  walk.id = "walkthrough";
+  const plate = element("div", "", walk);
+  plate.className = "display-plate";
+  plate.setAttribute("aria-hidden", "true");
+  const notes = element("div", "", walk);
+  notes.id = "component-notes";
+  readerSteps = componentData().map((item, i) => {
+    const number = String(i + 1).padStart(2, "0");
+    const section = element("section", "", notes);
+    section.dataset.component = item.id;
+    const image = element("img", "", plate);
+    image.src = componentImage(item.id);
+    image.alt = "";
+    image.className = "part-art";
+    const mobileArt = image.cloneNode();
+    section.append(mobileArt);
     element(
       "p",
-      project.name + " / " + String(i + 1).padStart(2, "0"),
-      hold,
+      "Component " +
+        number +
+        "  /  " +
+        String(componentData().length).padStart(2, "0"),
+      section,
     ).className = "chapter-label";
-    element("h2", chapter.title, hold);
-    element("p", chapter.text, hold);
-    if (i === 0)
-      element("p", "My role: " + project.role, hold).className = "role";
-    const trail = element("ol", "", hold);
-    trail.className = "chapter-flow";
-    trail.setAttribute("aria-label", "Active system flow");
-    chapter.path.forEach((index) => element("li", project.nodes[index], trail));
-    section.append(hold);
-    content.append(section);
+    const heading = element("h2", item.name, section);
+    heading.id = "part-" + item.id;
+    section.setAttribute("aria-labelledby", heading.id);
+    element("p", item.what, section).className = "definition";
+    for (const [label, field] of [
+      ["How it works", "how"],
+      ["Why it matters", "why"],
+    ]) {
+      element("h3", label, section);
+      element("p", item[field], section);
+    }
+    element("p", item.scope, section).className = "part-scope";
+    return { section, image };
   });
   const summary = document.createElement("div");
   summary.id = "summary";
@@ -708,21 +197,89 @@ function loadProject(project) {
     "The animated diagram is a simplified illustration of this project.",
     summary,
   ).className = "diagram-note";
+  const story = element("details", "", summary);
+  element("summary", "Read the project walkthrough", story);
+  for (const chapter of project.chapters) {
+    element("h3", chapter.title, story);
+    element("p", chapter.text, story);
+    element(
+      "p",
+      chapter.path.map((index) => project.nodes[index]).join(" → "),
+      story,
+    ).className = "flow";
+  }
   content.append(summary);
-  const chapterNav = $("#chapter-nav");
-  chapterNav.replaceChildren();
-  project.chapters.forEach((chapter, i) => {
-    const button = element(
-      "button",
-      String(i + 1).padStart(2, "0") + " " + chapter.title,
-      chapterNav,
-    );
-    button.onclick = () => goToChapter(i);
+  readerSteps.push({ section: summary });
+  chapterPicker.build(project, componentData());
+  sizes.observe(walk);
+  sizes.observe($("#bar"));
+}
+let previousDepth = 0,
+  readerSteps = [],
+  stops = [];
+const sizes = new ResizeObserver(measureSteps);
+function measureSteps() {
+  if (!inside.clientHeight) return;
+  // The browser may have already clamped scrollTop after a rotation.
+  const oldStops = stops;
+  const top = inside.getBoundingClientRect().top + $("#bar").offsetHeight;
+  stops = readerSteps.map(({ section }) =>
+    Math.round(section.getBoundingClientRect().top - top + inside.scrollTop),
+  );
+  JOURNEY.setReaderStops(stops.slice(0, -1));
+  if (oldStops.length && oldStops.some((value, i) => value !== stops[i])) {
+    const depth =
+      Math.abs(previousDepth - Math.round(previousDepth)) < 0.08
+        ? Math.round(previousDepth)
+        : previousDepth;
+    const step = Math.floor(depth);
+    if (step + 1 < stops.length) {
+      JOURNEY.scrollReader(
+        stops[step] + (stops[step + 1] - stops[step]) * (depth - step),
+        { immediate: true, force: true },
+      );
+    } else {
+      JOURNEY.scrollReader(Math.max(inside.scrollTop, stops[step]), {
+        immediate: true,
+        force: true,
+      });
+    }
+  }
+}
+function readerPosition(scroll) {
+  const next = stops.findIndex((top) => top > scroll);
+  if (next === -1) return stops.length - 1;
+  if (next === 0) return 0;
+  const start = stops[next - 1];
+  return next - 1 + (scroll - start) / Math.max(1, stops[next] - start);
+}
+function updateReader(depth) {
+  previousDepth = depth;
+  const step = Math.round(depth);
+  if (step !== lastChapter) {
+    lastChapter = step;
+    chapterPicker.current(step);
+    $("#previous").disabled = step === 0;
+    $("#next").disabled = step === stops.length - 1;
+    $("#skip").disabled = step === stops.length - 1;
+    $("#next").ariaLabel =
+      step === stops.length - 2 ? "Go to summary" : "Next component";
+  }
+  readerSteps.forEach(({ image }, i) => {
+    if (!image) return;
+    const delta = i - depth;
+    const alpha = 1 - ease(clamp((Math.abs(delta) - 0.26) / 0.48));
+    if (!alpha && image.style.opacity === "0") return;
+    image.style.opacity = String(alpha);
+    image.style.transform = calm.matches
+      ? "none"
+      : `translateY(${delta * 24}%) rotate(${delta * 8}deg) scale(${0.88 + 0.12 * alpha})`;
   });
 }
-loadProject(activeProject);
 function draw(now) {
-  const dt = Math.min(now - last, 50);
+  const journey = globalThis.JOURNEY.tick(now);
+  const frameTime = last ? now - last : 0;
+  const dt = Math.min(frameTime, 50);
   last = now;
   if (!calm.matches && !INSPECTOR.dragging) time += dt / 1000;
   const response = calm.matches ? 1 : 1 - Math.exp(-dt / 110);
@@ -733,152 +290,54 @@ function draw(now) {
     inside.style.display === "block"
   )
     finishClose();
+  if (Math.abs(detailTarget - detailMix) < 0.001) detailMix = detailTarget;
   document.documentElement.style.setProperty("--detail-mix", String(detailMix));
-  const s = scrollY / $("#home").offsetHeight,
-    n = Math.floor(s),
-    want = Math.min(scenes.length - 1, n + ease(clamp((s - n - 0.4) / 0.6)));
   if (detailTarget === 0 && detailMix < 0.01)
-    state =
-      calm.matches || Math.abs(want - state) > 2
-        ? want
-        : state + (want - state) * (1 - Math.exp(-dt / 100));
+    state = globalThis.FLIGHT.position(
+      journey.page,
+      $("#home").offsetHeight,
+      stages.length,
+    );
   globalThis.SECTION_NAVIGATION.update(
     state,
-    Math.abs(want - state) > 0.06,
-    inside.style.display === "block" || detailTarget === 1,
+    journey.moving,
+    inside.style.display === "block" || detailTarget === 1 || journey.returning,
+  );
+  updatePicker(
+    detailTarget === 1 || inside.style.display === "block" || journey.returning,
   );
   if (INSPECTOR.active) {
-    renderInspector();
+    renderInspector(time);
     requestAnimationFrame(draw);
     return;
   }
-  g.fillStyle = "#000";
-  g.fillRect(0, 0, W, H);
+  updateAtmosphere(frameTime, journey.speed);
+  if (state < 0.51) signalMap.draw(time, dt, calm.matches, lightEffects);
+  g.clearRect(0, 0, W, H);
   const open = inside.style.display === "block",
-    depth = open ? inside.scrollTop / $("#inside section").offsetHeight : 0;
-  // Flying forward: stars stretch and spatial fragments drift past.
-  const fly = calm.matches ? 0 : Math.min(0.7, Math.abs(want - state) * 1.6);
-  g.lineWidth = 1;
-  for (const [x, y, z] of stars) {
-    const d =
-        ((((z - time * 0.08 - state * 2 - depth * 0.5) % 4) + 4) % 4) + 0.25,
-      at = (k) => [W / 2 + (x / k) * W * 0.25, H / 2 + (y / k) * H * 0.25];
-    ink(Math.min(0.9, 1.1 / d));
-    line(...at(d), ...at(d + fly + 0.008));
-  }
-  // Quiet rectangular fragments reinforce depth without orbital decorations.
-  for (let i = 0; i < 7; i++) {
-    const d =
-      ((((i * 0.61 - state * 2 - time * 0.025 - depth * 0.5) % 4) + 4) % 4) +
-      0.25;
-    const fade = clamp((d - 0.25) / 0.35) * clamp((4.25 - d) / 0.5);
-    const x = W / 2 + ((i % 2 ? 1 : -1) * W * (0.25 + i * 0.018)) / d,
-      y = H / 2 + ((i - 3) * H * 0.07) / d,
-      w = (U * 0.045) / d,
-      h = w * 0.55;
-    ink(0.18 * fade);
-    line(x - w, y - h, x + w, y - h, x + w, y + h);
-    line(x + w, y + h, x - w, y + h, x - w, y - h);
-  }
-  if (detailMix < 0.999) {
-    const savedAlpha = 1 - detailMix;
-    const a = Math.min(scenes.length - 2, Math.floor(state)),
-      m = state - a;
-    if (calm.matches) {
-      show1(a, 1, (1 - m) * savedAlpha);
-      show1(a + 1, 1, m * savedAlpha);
-    } else if (a < scenes.length - 2) {
-      show1(a, Math.pow(14, m), (1 - clamp((m - 0.45) / 0.5)) * savedAlpha);
-      show1(a + 1, Math.pow(14, m - 1), clamp(m * 1.6) * savedAlpha);
-    } else {
-      show1(
-        scenes.length - 2,
-        Math.pow(14, -m),
-        (1 - clamp((m - 0.45) / 0.5)) * savedAlpha,
-      );
-      show1(
-        scenes.length - 1,
-        Math.pow(14, 1 - m),
-        clamp(m * 1.6) * savedAlpha,
-      );
-    }
-  }
-  if (open) {
-    const sum = $("#summary").getBoundingClientRect().top < H * 0.65;
-    const layer = clamp(depth, 0, activeProject.chapters.length - 1);
-    detailLayer = calm.matches
-      ? layer
-      : detailLayer + (layer - detailLayer) * (1 - Math.exp(-dt / 80));
-    const step = Math.round(layer);
-    inside.querySelectorAll(".hold").forEach((panel, i) => {
-      const weight = sum
-        ? 0
-        : 1 - ease(clamp((Math.abs(layer - i) - 0.2) / 0.3));
-      panel.classList.toggle("now", weight > 0.01);
-      panel.style.opacity = String(weight);
-      panel.inert = weight < 0.8;
-    });
-    $("#count").textContent = sum
-      ? activeProject.name + " / Summary"
-      : activeProject.name +
-        " · " +
-        (step + 1) +
-        " of " +
-        activeProject.chapters.length;
-    $("#next").hidden = sum;
-    $("#chapter-nav")
-      .querySelectorAll("button")
-      .forEach((button, i) =>
-        button.setAttribute(
-          "aria-current",
-          !sum && i === step ? "step" : "false",
-        ),
-      );
-    if (!sum && step !== lastChapter) {
-      const nav = $("#chapter-nav"),
-        button = nav.querySelectorAll("button")[step];
-      nav.scrollTo({
-        left: Math.max(0, button.offsetLeft - nav.clientWidth * 0.3),
-        behavior: calm.matches ? "auto" : "smooth",
-      });
-      lastChapter = step;
-    }
-    $("#model-legend").hidden = sum;
-    $("#inspect-actions").hidden = sum;
-    if (!sum) {
-      al = detailMix;
-      system(detailLayer, detailMix);
-      al = 1;
-    }
-  }
-  $("#about .hold").style.setProperty(
-    "--about-presence",
-    String(1 - ease(clamp((Math.abs(state - 1) - 0.1) / 0.75))),
+    depth = open ? readerPosition(inside.scrollTop) : 0;
+  globalThis.FLIGHT.drawSpace(
+    g,
+    stars,
+    W,
+    H,
+    time,
+    FLIGHT.position(journey.cameraPage, $("#home").offsetHeight, stages.length),
+    journey.speed,
+    open ? readerPosition(journey.cameraReader) : 0,
+    calm.matches,
+    journey.cameraPage / $("#home").offsetHeight,
   );
-  document.querySelectorAll("main [data-project]").forEach((button, i) => {
-    const panel = button.closest(".hold"),
-      distance = Math.abs(state - (i + 2));
-    panel.style.setProperty(
-      "--preview-alpha",
-      String(1 - ease(clamp((distance - 0.1) / 0.75))),
-    );
-  });
+  if (!open && !calm.matches) FLIGHT.handoff(g, W, H, state);
+  if (open) updateReader(depth);
+  updateStages();
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
-addEventListener(
-  "scroll",
-  () => {
-    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
-      scrollTo(0, 0);
-      state = 0;
-    }
-  },
-  { passive: true },
-);
 function finishClose() {
-  if (INSPECTOR.active) closeInspector();
+  if (INSPECTOR.active) MODEL_VIEWER.closeInspector();
   inside.style.display = "none";
+  globalThis.JOURNEY.closeProject();
   $("main").inert = $("nav").inert = false;
   document.documentElement.style.overflow = "";
   detailMix = 0;
@@ -888,56 +347,318 @@ function show(on, project = activeProject, opener = returnButton) {
   if (on) {
     globalThis.SECTION_NAVIGATION.hide();
     returnButton = opener;
+    sizes.disconnect();
+    stops = [];
+    previousDepth = 0;
     loadProject(project);
-    detailLayer = 0;
+
     detailTarget = 1;
     inside.style.display = "block";
-    inside.scrollTop = 0;
+    globalThis.JOURNEY.openProject();
+    measureSteps();
+    updateReader(0);
     $("main").inert = $("nav").inert = true;
     document.documentElement.style.overflow = "hidden";
     $("#back").focus({ preventScroll: true });
   } else {
+    chapterPicker.close(false);
+    globalThis.JOURNEY.suspendReader();
     detailTarget = 0;
     if (calm.matches) finishClose();
   }
 }
+// Keep the intended stop during a flight so quick taps and reversals work
+// even before Lenis has crossed the halfway point.
+let landing = null;
+function forgetLanding() {
+  landing = null;
+}
+for (const type of [
+  "wheel",
+  "pointerdown",
+  "touchstart",
+  "popstate",
+  "resize",
+  "click",
+])
+  addEventListener(type, forgetLanding, { capture: true, passive: true });
+const arrows = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+addEventListener("keydown", (event) => {
+  const direction = Object.hasOwn(arrows, event.key) && arrows[event.key];
+  if (!direction) {
+    if (
+      ["Escape", "Tab", "Home", "End", "PageDown", "PageUp", " "].includes(
+        event.key,
+      )
+    )
+      forgetLanding();
+    return;
+  }
+  if (
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    INSPECTOR.active ||
+    event.target.isContentEditable ||
+    event.target.closest?.("select,input,textarea,[role=slider]")
+  )
+    return;
+  event.preventDefault();
+  if (event.repeat || JOURNEY.status.returning) return;
+  const reading = inside.style.display === "block";
+  if (reading && !detailTarget) return;
+  const current = reading ? inside.scrollTop : scrollY;
+  const points = reading
+    ? stops
+    : stages.map(({ panel }) => panel.parentElement.offsetTop);
+  const lastIndex = points.length - 1;
+  // A long summary can occupy several screens, especially on phones.
+  if (
+    reading &&
+    event.key !== "ArrowLeft" &&
+    event.key !== "ArrowRight" &&
+    (current > points[lastIndex] + 2 ||
+      (current >= points[lastIndex] - 2 && direction > 0))
+  ) {
+    forgetLanding();
+    JOURNEY.scrollReader(
+      Math.max(
+        points[lastIndex],
+        current + direction * inside.clientHeight * 0.78,
+      ),
+      { duration: 0.55, immediate: calm.matches },
+    );
+    return;
+  }
+  const nearest = points.reduce(
+    (best, top, i) =>
+      Math.abs(top - current) < Math.abs(points[best] - current) ? i : best,
+    0,
+  );
+  const between =
+    !reading &&
+    current < points[lastIndex] &&
+    Math.abs(points[nearest] - current) > $("#home").offsetHeight * 0.16;
+  const base = between
+    ? points.findIndex((top) => top > current) - (direction > 0 ? 1 : 0)
+    : nearest;
+  const from = landing?.reading === reading ? landing.index : base;
+  const index = clamp(from + direction, 0, lastIndex);
+  if (index === from && landing) return;
+  const target = { reading, index };
+  landing = target;
+  const move = reading ? JOURNEY.scrollReader : JOURNEY.scrollPage;
+  move(points[index], {
+    duration: reading ? 0.64 : 0.9,
+    easing: (t) => 0.5 - 0.5 * Math.cos(Math.PI * t),
+    immediate: calm.matches,
+    onComplete: () =>
+      requestAnimationFrame(() => {
+        if (landing !== target) return;
+        forgetLanding();
+        const heading = reading
+          ? readerSteps[index].section
+          : stages[index].panel.querySelector("h1,h2");
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }),
+  });
+});
+
 function goToChapter(index) {
-  inside.scrollTo({
-    top: index * $("#inside section").offsetHeight,
-    behavior: calm.matches ? "auto" : "smooth",
+  if (index < 0 || index >= stops.length) return;
+  JOURNEY.scrollReader(stops[index], {
+    onComplete: () => {
+      if (inside.style.display === "block" && !INSPECTOR.active) {
+        const target = readerSteps[index].section;
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
+    },
   });
 }
-$("#next").onclick = () => {
-  const h = $("#inside section").offsetHeight,
-    k = Math.round(inside.scrollTop / h) + 1;
-  if (k >= activeProject.chapters.length) $("#skip").click();
-  else
-    inside.scrollTo({ top: k * h, behavior: calm.matches ? "auto" : "smooth" });
-};
-document.querySelectorAll("main [data-project]").forEach((button, i) => {
-  const project = PROJECTS[i],
-    hold = button.closest(".hold");
-  hold.classList.add("project-preview");
-  if (!hold.querySelector(".project-number")) {
-    const number = element("p", "01 / DISASTER RESPONSE", hold);
-    number.className = "project-number";
-    hold.prepend(number);
+// Preview a destination independently of the reader's scroll position.
+const chapterPicker = (() => {
+  const trigger = $("#chapter-nav");
+  const panel = $("#chapter-panel");
+  const list = $("#chapter-list");
+  const preview = $("#chapter-preview");
+  const content = $("#project-content");
+  const number = (i) => String(i + 1).padStart(2, "0");
+  let cursor = -1;
+
+  function build(project, components) {
+    list.replaceChildren();
+    preview.replaceChildren();
+    cursor = -1;
+    const entries = components.map((part, i) => ({
+      name: part.name,
+      src: readerSteps[i].image.src,
+      description: part.what,
+    }));
+    entries.push({
+      name: "Project summary",
+      src: stages
+        .find((stage) => stage.button?.dataset.project === project.slug)
+        .card.querySelector(".window-art").src,
+      description: project.overview,
+    });
+    entries.forEach(({ name, src, description }, i) => {
+      const summary = i === components.length;
+      const row = element("div", "", list);
+      row.id = "chapter-choice-" + i;
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-label", name);
+      row.setAttribute("aria-description", description);
+      row.style.setProperty("--order", i);
+      element("span", summary ? "↗" : number(i), row).className =
+        "choice-number";
+      const thumbnail = element("img", "", row);
+      thumbnail.src = src;
+      thumbnail.alt = "";
+      thumbnail.draggable = false;
+      element("span", name, row).className = "choice-label";
+      const figure = element("figure", "", preview);
+      const plate = element("div", "", figure);
+      plate.append(thumbnail.cloneNode());
+      element("figcaption", description, figure);
+      row.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "mouse" && !panel.inert) point(i);
+      });
+      row.addEventListener("click", () => choose(i));
+    });
   }
-  const role = element("p", "My role / " + project.role, hold);
-  role.className = "preview-role";
-  hold.insertBefore(role, button);
-  const flow = element("div", "", hold);
-  flow.className = "preview-flow";
-  modes[project.slug].forEach((label) => element("span", label, flow));
-  hold.insertBefore(flow, button);
-  const key = element("ol", "", hold);
-  key.className = "preview-component-key";
-  key.setAttribute("aria-label", project.name + " components");
-  globalThis.PORTFOLIO_COMPONENTS[project.slug].forEach((item) =>
-    element("li", item.name, key),
+
+  function current(i) {
+    const summary = i === list.children.length - 1;
+    const name = list.children[i].getAttribute("aria-label");
+    $("#step-title").textContent = summary ? name : number(i) + "  /  " + name;
+    $("#step-short").textContent = summary
+      ? "Summary"
+      : i + 1 + " of " + (list.children.length - 1);
+    trigger.setAttribute(
+      "aria-label",
+      "Choose a component. Current selection, " + name,
+    );
+    for (const row of list.children)
+      row.setAttribute("aria-selected", String(row === list.children[i]));
+  }
+
+  function point(i, reveal = false) {
+    const row = list.children[i];
+    if (cursor !== i) {
+      cursor = i;
+      list.setAttribute("aria-activedescendant", row.id);
+      for (let j = 0; j < list.children.length; j++) {
+        list.children[j].classList.toggle("pointed", j === i);
+        preview.children[j].style.setProperty("--offset", Math.sign(j - i));
+      }
+    }
+    if (reveal) {
+      if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+      else if (
+        row.offsetTop + row.offsetHeight >
+        list.scrollTop + list.clientHeight
+      )
+        list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+    }
+  }
+
+  function open() {
+    JOURNEY.suspendReader();
+    content.inert = true;
+    inside.classList.add("choosing");
+    panel.inert = false;
+    trigger.setAttribute("aria-expanded", "true");
+    point(lastChapter, true);
+    list.focus({ preventScroll: true });
+  }
+  function close(restore = true) {
+    if (panel.inert) return;
+    trigger.setAttribute("aria-expanded", "false");
+    if (restore) trigger.focus({ preventScroll: true });
+    panel.inert = true;
+    content.inert = false;
+    inside.classList.remove("choosing");
+    JOURNEY.resumeReader();
+  }
+  function choose(i) {
+    close();
+    goToChapter(i);
+  }
+  trigger.onclick = () => (panel.inert ? open() : close());
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (
+        !panel.inert &&
+        !$("#back").contains(e.target) &&
+        !trigger.contains(e.target) &&
+        !panel.contains(e.target)
+      )
+        close();
+    },
+    true,
   );
-  button.textContent = "Explore the system ↗";
-});
+  // A click on the preview must not move focus back to the reader.
+  panel.addEventListener("mousedown", (e) => e.preventDefault());
+  document.addEventListener("keydown", (e) => {
+    if (panel.inert || e.metaKey || e.ctrlKey || e.altKey) return;
+    const last = list.children.length - 1;
+    switch (e.key) {
+      case "Tab": {
+        close(false);
+        const buttons = [
+          ...inside.querySelectorAll("#back, #bar button:enabled"),
+        ];
+        const next = buttons.indexOf(trigger) + (e.shiftKey ? -1 : 1);
+        buttons[next].focus({ preventScroll: true });
+        break;
+      }
+      case "Enter":
+      case " ":
+        choose(cursor);
+        break;
+      case "Home":
+        point(0, true);
+        break;
+      case "End":
+        point(last, true);
+        break;
+      case "ArrowDown":
+      case "ArrowRight":
+        point(Math.min(cursor + 1, last), true);
+        break;
+      case "ArrowUp":
+      case "ArrowLeft":
+        point(Math.max(cursor - 1, 0), true);
+        break;
+      default: {
+        if (e.key.length !== 1 || e.isComposing) return;
+        // Preserve quick lookup by initial, cycling through repeated initials.
+        for (let n = 1; n <= list.children.length; n++) {
+          const i = (cursor + n) % list.children.length;
+          const name = list.children[i].getAttribute("aria-label");
+          if (name.toLowerCase().startsWith(e.key.toLowerCase())) {
+            point(i, true);
+            break;
+          }
+        }
+      }
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  return { build, current, close };
+})();
+
+$("#previous").onclick = () => goToChapter(lastChapter - 1);
+$("#next").onclick = () => goToChapter(lastChapter + 1);
+$("#inspect-open").onclick = () =>
+  MODEL_VIEWER.openInspector(componentData()[lastChapter]?.id);
 document.querySelectorAll("[data-project]").forEach((button) => {
   button.onclick = () =>
     show(
@@ -946,18 +667,24 @@ document.querySelectorAll("[data-project]").forEach((button) => {
       button,
     );
 });
-$("#back").onclick = () => show(false);
-$("#skip").onclick = () => {
-  $("#summary").scrollIntoView();
-  $("#summary").focus({ preventScroll: true });
+// The same control stays in reach until the main navigation returns.
+function stepBack() {
+  if (!detailTarget) return;
+  if (!$("#chapter-panel").inert) chapterPicker.close();
+  else if (INSPECTOR.active && INSPECTOR.selected) MODEL_VIEWER.closeComponent();
+  else if (INSPECTOR.active) MODEL_VIEWER.closeInspector();
+  else show(false);
+}
+$("#back").onclick = () => {
+  stepBack();
+  if (detailTarget) $("#back").focus({ preventScroll: true });
 };
+$("#skip").onclick = () => goToChapter(stops.length - 1);
 addEventListener("keydown", (event) => {
   if (inside.style.display !== "block") return;
   if (event.key === "Escape") {
-    if (INSPECTOR.active) {
-      if (INSPECTOR.selected) closeComponent();
-      else closeInspector();
-    } else show(false);
+    event.preventDefault();
+    if (!event.repeat) stepBack();
     return;
   }
   if (event.key === "Tab") {
@@ -965,12 +692,20 @@ addEventListener("keydown", (event) => {
       trapInspectorFocus(event);
       return;
     }
+    if (readerSteps.some(({ section }) => section === document.activeElement)) {
+      event.preventDefault();
+      (event.shiftKey ? $("#back") : $("#inspect-open")).focus({
+        preventScroll: true,
+      });
+      return;
+    }
     const controls = [
         ...inside.querySelectorAll(
-          "#bar button:not([hidden]), #chapter-nav button, #inspect-open, #model-legend button",
+          "#back, #bar button:enabled, #summary summary",
         ),
       ].filter(
         (node) =>
+          (node.tagName !== "SUMMARY" || lastChapter === stops.length - 1) &&
           !node.closest("[hidden]") &&
           node.getClientRects().length &&
           getComputedStyle(node).visibility !== "hidden",

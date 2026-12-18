@@ -11,7 +11,7 @@
       name="description"
       content="Software engineer at 1337 (42 Network), building backend services, network protocols and reliable containerized infrastructure. Explore GeoDispatch, Webserv, ft_irc and Inception."
     />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#090909" />
     <meta
       property="og:title"
       content="Houssam El Mossaid Idrissi — Software Engineer"
@@ -28,9 +28,13 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap"
     />
+    <link rel="stylesheet" href="vendor/lenis.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <div class="atmosphere" aria-hidden="true">
+      <div id="fog"></div>
+    </div>
     <canvas id="c" aria-hidden="true"></canvas>
     <nav
       id="section-navigation"
@@ -75,8 +79,26 @@
     <main>
       <section id="home">
         <div class="hold">
+          <div
+            id="signal-map"
+            hidden
+            role="group"
+            aria-label="Interactive project map"
+          >
+            <canvas aria-hidden="true"></canvas>
+            <button
+              type="button"
+              class="signal-source"
+              aria-label="Send a pulse to all projects"
+            >
+              <span>Drag to a project</span>
+            </button>
+          </div>
           <h1>Many worlds <span>within one mind.</span></h1>
-          <p>Scroll to travel.</p>
+          <p>
+            Scroll or use arrow keys &nbsp; · &nbsp;
+            <a href="#projects" class="direct-work">Go to projects ↗</a>
+          </p>
         </div>
       </section>
       <section id="about">
@@ -134,48 +156,141 @@
         </div>
       </section>
       <section id="projects">
-        <div class="hold">
-          <h2>GeoDispatch</h2>
-          <p>
-            When every signal matters. Sensor alerts become coordinated
-            emergency workflows.
-          </p>
-          <button id="enter" data-project="geodispatch">
-            Enter this universe
-          </button>
+        <div class="hold project-preview">
+          <article class="project-window">
+            <img
+              class="window-art"
+              alt=""
+              src="assets/geodispatch.webp"
+              decoding="async"
+            />
+            <div class="window-copy">
+              <p class="project-number"><span>01</span> Disaster response</p>
+              <h2>GeoDispatch</h2>
+              <p class="project-description">
+                Sensor alerts become coordinated emergency responses on a live
+                map.
+              </p>
+              <dl class="window-specs">
+                <div>
+                  <dt>My role</dt>
+                  <dd>DevOps &amp; observability</dd>
+                </div>
+                <div>
+                  <dt>Tools</dt>
+                  <dd>Docker · Prometheus · Grafana · PostgreSQL</dd>
+                </div>
+              </dl>
+              <button id="enter" data-project="geodispatch">
+                Explore the system <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </article>
         </div>
       </section>
       <section id="webserv">
-        <div class="hold">
-          <p class="project-number">02 / SYSTEMS &amp; PROTOCOLS</p>
-          <h2>Webserv</h2>
-          <p>
-            A custom HTTP/1.1 server in C++98. My work: incremental request
-            parsing, protocol validation and response serialization.
-          </p>
-          <button data-project="webserv">Enter this universe</button>
+        <div class="hold project-preview">
+          <article class="project-window">
+            <img
+              class="window-art"
+              alt=""
+              src="assets/webserv.webp"
+              decoding="async"
+            />
+            <div class="window-copy">
+              <p class="project-number">
+                <span>02</span> Systems &amp; protocols
+              </p>
+              <h2>Webserv</h2>
+              <p class="project-description">
+                A web server that turns raw TCP bytes into validated HTTP
+                requests and responses.
+              </p>
+              <dl class="window-specs">
+                <div>
+                  <dt>My role</dt>
+                  <dd>Request parsing, validation &amp; serialization</dd>
+                </div>
+                <div>
+                  <dt>Tools</dt>
+                  <dd>C++98 · HTTP/1.1 · TCP sockets</dd>
+                </div>
+              </dl>
+              <button data-project="webserv">
+                Explore the system <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </article>
         </div>
       </section>
       <section id="ft-irc">
-        <div class="hold">
-          <p class="project-number">03 / NETWORKS &amp; CONVERSATIONS</p>
-          <h2>ft_irc</h2>
-          <p>
-            A multi-client IRC server in C++98. My work: an automated bot for
-            commands, recommendations and channel or private replies.
-          </p>
-          <button data-project="ft-irc">Enter this universe</button>
+        <div class="hold project-preview">
+          <article class="project-window">
+            <img
+              class="window-art"
+              alt=""
+              src="assets/ft-irc.webp"
+              decoding="async"
+            />
+            <div class="window-copy">
+              <p class="project-number">
+                <span>03</span> Networks &amp; conversations
+              </p>
+              <h2>ft_irc</h2>
+              <p class="project-description">
+                An IRC server with a bot that answers commands and recommends
+                music, films and books.
+              </p>
+              <dl class="window-specs">
+                <div>
+                  <dt>My role</dt>
+                  <dd>IRC bot development</dd>
+                </div>
+                <div>
+                  <dt>Tools</dt>
+                  <dd>C++98 · IRC · TCP sockets · STL</dd>
+                </div>
+              </dl>
+              <button data-project="ft-irc">
+                Explore the system <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </article>
         </div>
       </section>
       <section id="inception">
-        <div class="hold">
-          <p class="project-number">04 / INFRASTRUCTURE &amp; OPERATIONS</p>
-          <h2>Inception</h2>
-          <p>
-            A multi-container infrastructure built solo with custom Dockerfiles,
-            Docker Compose, isolated networking and persistent storage.
-          </p>
-          <button data-project="inception">Enter this universe</button>
+        <div class="hold project-preview">
+          <article class="project-window">
+            <img
+              class="window-art"
+              alt=""
+              src="assets/inception.webp"
+              decoding="async"
+            />
+            <div class="window-copy">
+              <p class="project-number">
+                <span>04</span> Infrastructure &amp; operations
+              </p>
+              <h2>Inception</h2>
+              <p class="project-description">
+                Isolated containers serve a WordPress site over HTTPS and keep
+                its data across restarts.
+              </p>
+              <dl class="window-specs">
+                <div>
+                  <dt>My role</dt>
+                  <dd>Infrastructure design &amp; administration</dd>
+                </div>
+                <div>
+                  <dt>Tools</dt>
+                  <dd>Docker Compose · Nginx · PHP-FPM · MariaDB</dd>
+                </div>
+              </dl>
+              <button data-project="inception">
+                Explore the system <span aria-hidden="true">↗</span>
+              </button>
+            </div>
+          </article>
         </div>
       </section>
       <section id="contact">
@@ -192,36 +307,66 @@
               >
             </div>
           </address>
-          <p class="loop-hint">
-            Keep scrolling to return to the first universe.
-          </p>
-        </div>
-      </section>
-      <section id="loop">
-        <div class="hold" aria-hidden="true">
-          <h1>Many worlds <span>within one mind.</span></h1>
-          <p>Scroll to travel.</p>
+          <p class="loop-hint">A new connection is another beginning.</p>
+          <a class="return-origin" href="#home">Return to origin ↗</a>
         </div>
       </section>
     </main>
+    <nav id="project-picker" aria-label="Jump to a project" hidden></nav>
+    <div id="origin-passage" aria-hidden="true" hidden>
+      <span class="passage-plane passage-left"></span>
+      <span class="passage-plane passage-right"></span>
+    </div>
     <div id="inside" role="dialog" aria-modal="true" aria-label="GeoDispatch">
-      <div id="bar">
-        <button id="back">Back to the multiverse</button><span id="count"></span
-        ><button id="next">Next</button
-        ><button id="skip">Skip to summary</button>
-      </div>
-      <div
-        id="chapter-nav"
-        role="navigation"
-        aria-label="Project chapters"
-      ></div>
-      <div id="project-content"></div>
-      <div id="model-legend" aria-label="Model components"></div>
-      <div id="inspect-actions">
+      <button id="back" type="button" aria-keyshortcuts="Escape">
+        <svg
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M17 10H3m6-6-6 6 6 6" />
+        </svg>
+        Back
+      </button>
+      <header id="bar">
+        <strong id="reader-name"></strong>
+        <div class="step-controls">
+          <button id="previous" aria-label="Previous component">←</button>
+          <div class="step-select">
+            <button
+              id="chapter-nav"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls="chapter-list"
+            >
+              <span id="step-title"></span>
+              <span id="step-short"></span>
+            </button>
+            <div id="chapter-panel" data-lenis-prevent inert>
+              <div id="chapter-preview" aria-hidden="true"></div>
+              <div
+                id="chapter-list"
+                role="listbox"
+                aria-label="Jump to a component"
+                tabindex="-1"
+              ></div>
+            </div>
+          </div>
+          <button id="next" aria-label="Next component">→</button>
+        </div>
+        <button id="skip">Summary ↘</button>
         <button id="inspect-open">Inspect in 3D ↗</button>
-      </div>
+      </header>
+      <div id="project-content"></div>
       <div
         id="inspector"
+        data-lenis-prevent
         hidden
         role="region"
         aria-label="Interactive project model"
@@ -231,8 +376,7 @@
           ><button id="inspect-zoom-out" aria-label="Zoom out">−</button
           ><button id="inspect-zoom-in" aria-label="Zoom in">+</button
           ><button id="inspect-reset">Reset view</button
-          ><button id="inspect-labels" aria-pressed="true">Labels on</button
-          ><button id="inspect-close">Back to story ×</button>
+          ><button id="inspect-labels" aria-pressed="true">Labels on</button>
         </header>
         <div class="inspect-workspace">
           <aside class="component-index" aria-label="Choose a component">
@@ -266,8 +410,14 @@
     </div>
     <script src="projects.js"></script>
     <script src="components.js"></script>
+    <script src="component-art.js"></script>
     <script src="inspector.js"></script>
+    <script src="vendor/lenis.min.js"></script>
+    <script src="journey.js"></script>
+    <script src="flight.js"></script>
     <script src="navigation.js"></script>
+    <script src="signals.js"></script>
     <script src="script.js"></script>
+    <script type="module" src="./sculptures.js"></script>
   </body>
 </html>

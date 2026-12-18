@@ -11,7 +11,7 @@ globalThis.PORTFOLIO_PROJECTS = [
     chapters: [
       {
         title: "GeoDispatch",
-        text: "A collaborative disaster-response platform. My role: DevOps & Observability Engineer. Scroll to go inward.",
+        text: "Our team built GeoDispatch to help emergency operators locate sensor alerts and coordinate a response.",
         path: [0, 1, 2],
       },
       {
