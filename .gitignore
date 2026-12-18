@@ -9,3 +9,10 @@ dist/
 # Local experiments and preserved source assets
 portfolio-starter/
 docs/archive/
+
+# Local generated originals and prompts
+output/
+
+# Local browser review evidence
+docs/about-portrait/
+docs/navigation/

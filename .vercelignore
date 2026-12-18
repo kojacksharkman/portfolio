@@ -3,3 +3,4 @@ portfolio-starter/
 dist/
 *.log
 .DS_Store
+output/

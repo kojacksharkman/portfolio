@@ -32,9 +32,39 @@
   </head>
   <body>
     <canvas id="c" aria-hidden="true"></canvas>
-    <nav aria-label="Sections">
-      <a href="#home">Home</a><a href="#about">About</a
-      ><a href="#projects">Projects</a><a href="#contact">Contact</a>
+    <nav
+      id="section-navigation"
+      class="section-navigation"
+      aria-label="Sections"
+    >
+      <button
+        class="nav-toggle"
+        type="button"
+        aria-label="Open section navigation"
+        aria-expanded="false"
+        aria-controls="section-links"
+      >
+        <span class="nav-toggle-icon" aria-hidden="true"></span
+        ><span>Menu</span>
+      </button>
+      <div id="section-links" class="section-links">
+        <a class="section-link" href="#home"
+          ><span class="nav-index" aria-hidden="true">01</span
+          ><span>Home</span></a
+        >
+        <a class="section-link" href="#about"
+          ><span class="nav-index" aria-hidden="true">02</span
+          ><span>About</span></a
+        >
+        <a class="section-link" href="#projects"
+          ><span class="nav-index" aria-hidden="true">03</span
+          ><span>Projects</span></a
+        >
+        <a class="section-link" href="#contact"
+          ><span class="nav-index" aria-hidden="true">04</span
+          ><span>Contact</span></a
+        >
+      </div>
     </nav>
     <noscript
       ><p class="script-notice">
@@ -51,36 +81,54 @@
       </section>
       <section id="about">
         <div class="hold">
-          <h2 class="about-name" aria-label="Houssam El Mossaid Idrissi">
-            <span class="about-name-first" aria-hidden="true">Houssam</span>
-            <span class="about-name-last" aria-hidden="true"
-              >El Mossaid Idrissi</span
+          <div class="about-content">
+            <header class="about-introduction">
+              <figure class="about-portrait">
+                <img
+                  src="assets/about-portrait.webp"
+                  width="960"
+                  height="1200"
+                  loading="lazy"
+                  decoding="async"
+                  alt="Portrait of Houssam El Mossaid Idrissi"
+                />
+              </figure>
+              <h2 class="about-name" aria-label="Houssam El Mossaid Idrissi">
+                <span class="about-name-first" aria-hidden="true">Houssam</span>
+                <span class="about-name-last" aria-hidden="true"
+                  >El Mossaid Idrissi</span
+                >
+              </h2>
+            </header>
+            <p>
+              <strong>Software Engineer</strong> studying at
+              <strong>1337 (42 Network)</strong>, building backend services,
+              network protocols, and reproducible containerized infrastructure.
+              Focused on clean system architecture, low-level mechanics, and
+              reliable engineering.
+            </p>
+            <div
+              class="about-skills"
+              role="group"
+              aria-label="Technical skills"
             >
-          </h2>
-          <p>
-            <strong>Software Engineer</strong> studying at
-            <strong>1337 (42 Network)</strong>, building backend services,
-            network protocols, and reproducible containerized infrastructure.
-            Focused on clean system architecture, low-level mechanics, and
-            reliable engineering.
-          </p>
-          <div class="about-skills" role="group" aria-label="Technical skills">
-            <div>
-              <h3>Backend &amp; programming</h3>
-              <ul>
-                <li>C, C++98, Python, SQL, Bash</li>
-                <li>HTTP/1.1, IRC, TCP sockets, finite-state machines</li>
-                <li>PostgreSQL, MariaDB</li>
-              </ul>
-            </div>
-            <div>
-              <h3>Infrastructure &amp; operations</h3>
-              <ul>
-                <li>Linux, Docker, Docker Compose, Nginx</li>
-                <li>Git, Make, CI workflows</li>
-                <li>Prometheus, Grafana, logging</li>
-                <li>PostgreSQL backup &amp; restore</li>
-              </ul>
+              <div>
+                <h3>Backend &amp; programming</h3>
+                <ul>
+                  <li>C, C++98, Python, SQL, Bash</li>
+                  <li>HTTP/1.1, IRC, TCP sockets, finite-state machines</li>
+                  <li>PostgreSQL, MariaDB</li>
+                </ul>
+              </div>
+              <div>
+                <h3>Infrastructure &amp; operations</h3>
+                <ul>
+                  <li>Linux, Docker, Docker Compose, Nginx</li>
+                  <li>Git, Make, CI workflows</li>
+                  <li>Prometheus, Grafana, logging</li>
+                  <li>PostgreSQL backup &amp; restore</li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
@@ -219,6 +267,7 @@
     <script src="projects.js"></script>
     <script src="components.js"></script>
     <script src="inspector.js"></script>
+    <script src="navigation.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

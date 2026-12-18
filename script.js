@@ -71,26 +71,6 @@ function galaxy() {
     oval(0, 0, i * 0.035, i * 0.022);
   }
 }
-function person(dx, a) {
-  ink(a);
-  for (let y = -0.95; y < 1.15; y += 0.045) {
-    const w =
-      y < -0.05
-        ? Math.sqrt(Math.max(0, 0.22 - (y + 0.5) ** 2)) * 0.85
-        : y < 0.15
-          ? 0.17
-          : Math.min(0.95, 0.2 + Math.sqrt(y - 0.15) * 0.85);
-    if (w) line(dx - w, y, dx + w, y);
-  }
-}
-function about() {
-  for (let i = 1; i < 7; i++) {
-    const t = (time * 0.18 + i / 6) % 1,
-      s = i % 2 ? 1 : -1;
-    person(s * (2.6 - t * 2.6), 0.13 * Math.sin(t * Math.PI));
-  }
-  person(0, 0.85);
-}
 // Project artifacts: small spatial models of what each project does.
 function projectArtifact(slug, layer = 0, unfold = 0) {
   const focusMaps = {
@@ -626,7 +606,7 @@ function projectArtifact(slug, layer = 0, unfold = 0) {
 }
 const scenes = [
   galaxy,
-  about,
+  null,
   ...PROJECTS.map((project) => () => projectArtifact(project.slug)),
   null,
   galaxy,
@@ -762,6 +742,11 @@ function draw(now) {
       calm.matches || Math.abs(want - state) > 2
         ? want
         : state + (want - state) * (1 - Math.exp(-dt / 100));
+  globalThis.SECTION_NAVIGATION.update(
+    state,
+    Math.abs(want - state) > 0.06,
+    inside.style.display === "block" || detailTarget === 1,
+  );
   if (INSPECTOR.active) {
     renderInspector();
     requestAnimationFrame(draw);
@@ -866,6 +851,10 @@ function draw(now) {
       al = 1;
     }
   }
+  $("#about .hold").style.setProperty(
+    "--about-presence",
+    String(1 - ease(clamp((Math.abs(state - 1) - 0.1) / 0.75))),
+  );
   document.querySelectorAll("main [data-project]").forEach((button, i) => {
     const panel = button.closest(".hold"),
       distance = Math.abs(state - (i + 2));
@@ -897,6 +886,7 @@ function finishClose() {
 }
 function show(on, project = activeProject, opener = returnButton) {
   if (on) {
+    globalThis.SECTION_NAVIGATION.hide();
     returnButton = opener;
     loadProject(project);
     detailLayer = 0;
