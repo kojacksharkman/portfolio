@@ -1,0 +1,377 @@
+[
+  {
+    "browser": "chromium",
+    "name": "desktop",
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      }
+    ],
+    "audits": [
+      {
+        "where": "inspector",
+        "violations": []
+      }
+    ],
+    "errors": []
+  },
+  {
+    "browser": "chromium",
+    "name": "phone",
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      }
+    ],
+    "audits": [
+      {
+        "where": "inspector",
+        "violations": []
+      }
+    ],
+    "errors": []
+  },
+  {
+    "browser": "chromium",
+    "name": "landscape",
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      }
+    ],
+    "audits": [
+      {
+        "where": "inspector",
+        "violations": []
+      }
+    ],
+    "errors": []
+  },
+  {
+    "browser": "firefox",
+    "name": "desktop",
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      }
+    ],
+    "audits": [],
+    "errors": []
+  },
+  {
+    "browser": "firefox",
+    "name": "phone",
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      }
+    ],
+    "audits": [],
+    "errors": []
+  },
+  {
+    "browser": "firefox",
+    "name": "landscape",
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      }
+    ],
+    "audits": [],
+    "errors": []
+  },
+  {
+    "browser": "webkit",
+    "name": "desktop",
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      }
+    ],
+    "audits": [],
+    "errors": []
+  },
+  {
+    "browser": "webkit",
+    "name": "phone",
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      }
+    ],
+    "audits": [],
+    "errors": []
+  },
+  {
+    "browser": "webkit",
+    "name": "landscape",
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "panelFits": true,
+        "railFits": true,
+        "horizontal": true,
+        "summaryClear": true
+      }
+    ],
+    "audits": [],
+    "errors": []
+  }
+]

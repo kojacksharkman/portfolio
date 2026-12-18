@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Houssam El Mossaid Idrissi — Software Engineer</title>
+    <meta
+      name="description"
+      content="Software engineer at 1337 (42 Network), building backend services, network protocols and reliable containerized infrastructure. Explore GeoDispatch, Webserv, ft_irc and Inception."
+    />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      property="og:title"
+      content="Houssam El Mossaid Idrissi — Software Engineer"
+    />
+    <meta
+      property="og:description"
+      content="Backend services, network protocols and reliable infrastructure. Explore my work through an interactive multiverse."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="c" aria-hidden="true"></canvas>
+    <nav aria-label="Sections">
+      <a href="#home">Home</a><a href="#about">About</a
+      ><a href="#projects">Projects</a><a href="#contact">Contact</a>
+    </nav>
+    <noscript
+      ><p class="script-notice">
+        Enable JavaScript to explore the interactive project models. My
+        introduction and contact links are available below.
+      </p></noscript
+    >
+    <main>
+      <section id="home">
+        <div class="hold">
+          <h1>Many worlds <span>within one mind.</span></h1>
+          <p>Scroll to travel.</p>
+        </div>
+      </section>
+      <section id="about">
+        <div class="hold">
+          <h2 class="about-name" aria-label="Houssam El Mossaid Idrissi">
+            <span class="about-name-first" aria-hidden="true">Houssam</span>
+            <span class="about-name-last" aria-hidden="true"
+              >El Mossaid Idrissi</span
+            >
+          </h2>
+          <p>
+            <strong>Software Engineer</strong> studying at
+            <strong>1337 (42 Network)</strong>, building backend services,
+            network protocols, and reproducible containerized infrastructure.
+            Focused on clean system architecture, low-level mechanics, and
+            reliable engineering.
+          </p>
+          <div class="about-skills" role="group" aria-label="Technical skills">
+            <div>
+              <h3>Backend &amp; programming</h3>
+              <ul>
+                <li>C, C++98, Python, SQL, Bash</li>
+                <li>HTTP/1.1, IRC, TCP sockets, finite-state machines</li>
+                <li>PostgreSQL, MariaDB</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Infrastructure &amp; operations</h3>
+              <ul>
+                <li>Linux, Docker, Docker Compose, Nginx</li>
+                <li>Git, Make, CI workflows</li>
+                <li>Prometheus, Grafana, logging</li>
+                <li>PostgreSQL backup &amp; restore</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="projects">
+        <div class="hold">
+          <h2>GeoDispatch</h2>
+          <p>
+            When every signal matters. Sensor alerts become coordinated
+            emergency workflows.
+          </p>
+          <button id="enter" data-project="geodispatch">
+            Enter this universe
+          </button>
+        </div>
+      </section>
+      <section id="webserv">
+        <div class="hold">
+          <p class="project-number">02 / SYSTEMS &amp; PROTOCOLS</p>
+          <h2>Webserv</h2>
+          <p>
+            A custom HTTP/1.1 server in C++98. My work: incremental request
+            parsing, protocol validation and response serialization.
+          </p>
+          <button data-project="webserv">Enter this universe</button>
+        </div>
+      </section>
+      <section id="ft-irc">
+        <div class="hold">
+          <p class="project-number">03 / NETWORKS &amp; CONVERSATIONS</p>
+          <h2>ft_irc</h2>
+          <p>
+            A multi-client IRC server in C++98. My work: an automated bot for
+            commands, recommendations and channel or private replies.
+          </p>
+          <button data-project="ft-irc">Enter this universe</button>
+        </div>
+      </section>
+      <section id="inception">
+        <div class="hold">
+          <p class="project-number">04 / INFRASTRUCTURE &amp; OPERATIONS</p>
+          <h2>Inception</h2>
+          <p>
+            A multi-container infrastructure built solo with custom Dockerfiles,
+            Docker Compose, isolated networking and persistent storage.
+          </p>
+          <button data-project="inception">Enter this universe</button>
+        </div>
+      </section>
+      <section id="contact">
+        <div class="hold">
+          <h2>Send a signal</h2>
+          <address class="contact-details">
+            <a class="contact-email" href="mailto:houssamidrissi.leet@gmail.com"
+              >houssamidrissi.leet@gmail.com</a
+            >
+            <div class="contact-links">
+              <a href="https://github.com/kojacksharkman">GitHub ↗</a>
+              <a href="https://www.linkedin.com/in/houssam-el-mossaid-idrissi/"
+                >LinkedIn ↗</a
+              >
+            </div>
+          </address>
+          <p class="loop-hint">
+            Keep scrolling to return to the first universe.
+          </p>
+        </div>
+      </section>
+      <section id="loop">
+        <div class="hold" aria-hidden="true">
+          <h1>Many worlds <span>within one mind.</span></h1>
+          <p>Scroll to travel.</p>
+        </div>
+      </section>
+    </main>
+    <div id="inside" role="dialog" aria-modal="true" aria-label="GeoDispatch">
+      <div id="bar">
+        <button id="back">Back to the multiverse</button><span id="count"></span
+        ><button id="next">Next</button
+        ><button id="skip">Skip to summary</button>
+      </div>
+      <div
+        id="chapter-nav"
+        role="navigation"
+        aria-label="Project chapters"
+      ></div>
+      <div id="project-content"></div>
+      <div id="model-legend" aria-label="Model components"></div>
+      <div id="inspect-actions">
+        <button id="inspect-open">Inspect in 3D ↗</button>
+      </div>
+      <div
+        id="inspector"
+        hidden
+        role="region"
+        aria-label="Interactive project model"
+      >
+        <header class="inspect-header">
+          <span id="inspect-project"></span
+          ><button id="inspect-zoom-out" aria-label="Zoom out">−</button
+          ><button id="inspect-zoom-in" aria-label="Zoom in">+</button
+          ><button id="inspect-reset">Reset view</button
+          ><button id="inspect-labels" aria-pressed="true">Labels on</button
+          ><button id="inspect-close">Back to story ×</button>
+        </header>
+        <div class="inspect-workspace">
+          <aside class="component-index" aria-label="Choose a component">
+            <p>COMPONENTS</p>
+            <div id="component-index"></div>
+          </aside>
+          <div class="inspect-viewport">
+            <canvas
+              id="inspect-canvas"
+              tabindex="0"
+              role="img"
+              aria-label="Interactive 3D model. Drag to rotate, scroll to zoom. Arrow keys rotate; plus and minus zoom. Choose a named component for its description."
+            ></canvas>
+            <p class="inspect-hint">
+              Drag to rotate · Scroll to zoom · Click a component
+            </p>
+          </div>
+          <aside id="component-panel" hidden aria-labelledby="component-title">
+            <button
+              id="component-close"
+              aria-label="Close component information"
+            >
+              ×
+            </button>
+            <p class="component-kicker">COMPONENT DETAILS</p>
+            <h2 id="component-title"></h2>
+            <div id="component-copy"></div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <script src="projects.js"></script>
+    <script src="components.js"></script>
+    <script src="inspector.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>

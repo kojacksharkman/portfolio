@@ -1,0 +1,62 @@
+[
+  {
+    "name": "desktop",
+    "fits": {
+      "headingClear": true,
+      "skillsFit": true,
+      "noteFits": true,
+      "horizontal": true,
+      "headingTop": 340.046875,
+      "navBottom": 64.28125,
+      "skillsBottom": 808.078125,
+      "noteBottom": 846
+    },
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "phone",
+    "fits": {
+      "headingClear": true,
+      "skillsFit": true,
+      "noteFits": true,
+      "horizontal": true,
+      "headingTop": 407.359375,
+      "navBottom": 54.75,
+      "skillsBottom": 755.453125,
+      "noteBottom": 793.375
+    },
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "small-phone",
+    "fits": {
+      "headingClear": true,
+      "skillsFit": true,
+      "noteFits": true,
+      "horizontal": true,
+      "headingTop": 88.734375,
+      "navBottom": 54.75,
+      "skillsBottom": 496,
+      "noteBottom": 533.921875
+    },
+    "violations": [],
+    "errors": []
+  },
+  {
+    "name": "landscape",
+    "fits": {
+      "headingClear": true,
+      "skillsFit": true,
+      "noteFits": true,
+      "horizontal": true,
+      "headingTop": 93.96875,
+      "navBottom": 54.75,
+      "skillsBottom": 311.109375,
+      "noteBottom": 337.03125
+    },
+    "violations": [],
+    "errors": []
+  }
+]

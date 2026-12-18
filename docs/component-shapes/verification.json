@@ -1,0 +1,76 @@
+{
+  "desktop": {
+    "results": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "namesNonOverlapping": true,
+        "allNameClicks": true,
+        "rotation": true,
+        "axe": []
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "namesNonOverlapping": true,
+        "allNameClicks": true,
+        "rotation": true,
+        "axe": []
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "namesNonOverlapping": true,
+        "allNameClicks": true,
+        "rotation": true,
+        "axe": []
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "namesNonOverlapping": true,
+        "allNameClicks": true,
+        "rotation": true,
+        "axe": []
+      }
+    ],
+    "errors": []
+  },
+  "phone": {
+    "results": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "namesNonOverlapping": true,
+        "allNameClicks": true,
+        "rotation": true,
+        "axe": []
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "namesNonOverlapping": true,
+        "allNameClicks": true,
+        "rotation": true,
+        "axe": []
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "namesNonOverlapping": true,
+        "allNameClicks": true,
+        "rotation": true,
+        "axe": []
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "namesNonOverlapping": true,
+        "allNameClicks": true,
+        "rotation": true,
+        "axe": []
+      }
+    ],
+    "errors": []
+  }
+}

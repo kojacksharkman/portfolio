@@ -1,0 +1,61 @@
+{
+  "desktop": {
+    "errors": [],
+    "results": [
+      {
+        "slug": "geodispatch",
+        "chapters": 6,
+        "axe": [],
+        "returnPosition": true
+      },
+      {
+        "slug": "webserv",
+        "chapters": 5,
+        "axe": [],
+        "returnPosition": true
+      },
+      {
+        "slug": "ft-irc",
+        "chapters": 5,
+        "axe": [],
+        "returnPosition": true
+      },
+      {
+        "slug": "inception",
+        "chapters": 5,
+        "axe": [],
+        "returnPosition": true
+      }
+    ]
+  },
+  "phone": {
+    "errors": [],
+    "results": [
+      {
+        "slug": "geodispatch",
+        "chapters": 6,
+        "axe": [],
+        "returnPosition": true
+      },
+      {
+        "slug": "webserv",
+        "chapters": 5,
+        "axe": [],
+        "returnPosition": true
+      },
+      {
+        "slug": "ft-irc",
+        "chapters": 5,
+        "axe": [],
+        "returnPosition": true
+      },
+      {
+        "slug": "inception",
+        "chapters": 5,
+        "axe": [],
+        "returnPosition": true
+      }
+    ]
+  },
+  "reducedMotion": true
+}

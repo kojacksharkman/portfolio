@@ -1,0 +1,38 @@
+[
+  {
+    "browser": "chromium",
+    "viewport": "desktop",
+    "allStoryNamesClearOfControls": true,
+    "noErrors": true
+  },
+  {
+    "browser": "chromium",
+    "viewport": "phone",
+    "allStoryNamesClearOfControls": true,
+    "noErrors": true
+  },
+  {
+    "browser": "firefox",
+    "viewport": "desktop",
+    "allStoryNamesClearOfControls": true,
+    "noErrors": true
+  },
+  {
+    "browser": "firefox",
+    "viewport": "phone",
+    "allStoryNamesClearOfControls": true,
+    "noErrors": true
+  },
+  {
+    "browser": "webkit",
+    "viewport": "desktop",
+    "allStoryNamesClearOfControls": true,
+    "noErrors": true
+  },
+  {
+    "browser": "webkit",
+    "viewport": "phone",
+    "allStoryNamesClearOfControls": true,
+    "noErrors": true
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "width": 1440,
+    "slug": "geodispatch",
+    "rotatedNamedComponents": 18
+  },
+  {
+    "width": 1440,
+    "slug": "webserv",
+    "rotatedNamedComponents": 15
+  },
+  {
+    "width": 1440,
+    "slug": "ft-irc",
+    "rotatedNamedComponents": 15
+  },
+  {
+    "width": 1440,
+    "slug": "inception",
+    "rotatedNamedComponents": 21
+  },
+  {
+    "width": 390,
+    "slug": "geodispatch",
+    "rotatedNamedComponents": 18
+  },
+  {
+    "width": 390,
+    "slug": "webserv",
+    "rotatedNamedComponents": 15
+  },
+  {
+    "width": 390,
+    "slug": "ft-irc",
+    "rotatedNamedComponents": 15
+  },
+  {
+    "width": 390,
+    "slug": "inception",
+    "rotatedNamedComponents": 21
+  }
+]

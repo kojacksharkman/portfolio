@@ -1,0 +1,44 @@
+[
+  {
+    "width": 1440,
+    "results": [
+      {
+        "mode": "main",
+        "differences": []
+      },
+      {
+        "mode": "story",
+        "differences": []
+      },
+      {
+        "mode": "inspector",
+        "differences": []
+      },
+      {
+        "mode": "selected",
+        "differences": []
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "results": [
+      {
+        "mode": "main",
+        "differences": []
+      },
+      {
+        "mode": "story",
+        "differences": []
+      },
+      {
+        "mode": "inspector",
+        "differences": []
+      },
+      {
+        "mode": "selected",
+        "differences": []
+      }
+    ]
+  }
+]

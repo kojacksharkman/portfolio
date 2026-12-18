@@ -1,0 +1,74 @@
+[
+  {
+    "viewport": "desktop",
+    "slug": "geodispatch",
+    "visibleDuringDrag": true,
+    "noConnectors": true,
+    "maxFrameStep": 11.6,
+    "restingLabelsDoNotOverlap": true,
+    "nameClick": true
+  },
+  {
+    "viewport": "desktop",
+    "slug": "webserv",
+    "visibleDuringDrag": true,
+    "noConnectors": true,
+    "maxFrameStep": 6.3,
+    "restingLabelsDoNotOverlap": true,
+    "nameClick": true
+  },
+  {
+    "viewport": "desktop",
+    "slug": "ft-irc",
+    "visibleDuringDrag": true,
+    "noConnectors": true,
+    "maxFrameStep": 6.3,
+    "restingLabelsDoNotOverlap": true,
+    "nameClick": true
+  },
+  {
+    "viewport": "desktop",
+    "slug": "inception",
+    "visibleDuringDrag": true,
+    "noConnectors": true,
+    "maxFrameStep": 11.1,
+    "restingLabelsDoNotOverlap": true,
+    "nameClick": true
+  },
+  {
+    "viewport": "phone",
+    "slug": "geodispatch",
+    "visibleDuringDrag": true,
+    "noConnectors": true,
+    "maxFrameStep": 7,
+    "restingLabelsDoNotOverlap": true,
+    "nameClick": true
+  },
+  {
+    "viewport": "phone",
+    "slug": "webserv",
+    "visibleDuringDrag": true,
+    "noConnectors": true,
+    "maxFrameStep": 7,
+    "restingLabelsDoNotOverlap": true,
+    "nameClick": true
+  },
+  {
+    "viewport": "phone",
+    "slug": "ft-irc",
+    "visibleDuringDrag": true,
+    "noConnectors": true,
+    "maxFrameStep": 6.9,
+    "restingLabelsDoNotOverlap": true,
+    "nameClick": true
+  },
+  {
+    "viewport": "phone",
+    "slug": "inception",
+    "visibleDuringDrag": true,
+    "noConnectors": true,
+    "maxFrameStep": 7,
+    "restingLabelsDoNotOverlap": true,
+    "nameClick": true
+  }
+]

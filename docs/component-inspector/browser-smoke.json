@@ -1,0 +1,20 @@
+{
+  "chrome": {
+    "errors": [],
+    "previewNames": true,
+    "inspector": true,
+    "componentPanel": true
+  },
+  "firefox": {
+    "errors": [],
+    "previewNames": true,
+    "inspector": true,
+    "componentPanel": true
+  },
+  "webkit": {
+    "errors": [],
+    "previewNames": true,
+    "inspector": true,
+    "componentPanel": true
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "desktop": {
+    "errors": [],
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "rotation": true,
+        "zoom": true,
+        "canvasClick": true,
+        "scan": []
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "rotation": true,
+        "zoom": true,
+        "canvasClick": true,
+        "scan": []
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "rotation": true,
+        "zoom": true,
+        "canvasClick": true,
+        "scan": []
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "rotation": true,
+        "zoom": true,
+        "canvasClick": true,
+        "scan": []
+      }
+    ]
+  },
+  "phone": {
+    "errors": [],
+    "projects": [
+      {
+        "slug": "geodispatch",
+        "components": 6,
+        "rotation": true,
+        "zoom": true,
+        "canvasClick": true,
+        "scan": []
+      },
+      {
+        "slug": "webserv",
+        "components": 5,
+        "rotation": true,
+        "zoom": true,
+        "canvasClick": true,
+        "scan": []
+      },
+      {
+        "slug": "ft-irc",
+        "components": 5,
+        "rotation": true,
+        "zoom": true,
+        "canvasClick": true,
+        "scan": []
+      },
+      {
+        "slug": "inception",
+        "components": 7,
+        "rotation": true,
+        "zoom": true,
+        "canvasClick": true,
+        "scan": []
+      }
+    ]
+  }
+}

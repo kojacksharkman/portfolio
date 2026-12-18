@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
+# Local experiments and preserved source assets
+portfolio-starter/
+docs/archive/

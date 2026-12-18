@@ -1,0 +1,14 @@
+{
+  "desktop": {
+    "errors": [],
+    "projects": 4,
+    "entryAndReturn": true,
+    "overflow": false
+  },
+  "phone": {
+    "errors": [],
+    "projects": 4,
+    "entryAndReturn": true,
+    "overflow": false
+  }
+}

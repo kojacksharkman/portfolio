@@ -1,0 +1,271 @@
+{
+  "viewports": [
+    {
+      "name": "desktop",
+      "projects": [
+        {
+          "slug": "geodispatch",
+          "chapters": 6,
+          "components": 6,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 900,
+            "panelBottom": 900,
+            "railBottom": 900
+          }
+        },
+        {
+          "slug": "webserv",
+          "chapters": 5,
+          "components": 5,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 900,
+            "panelBottom": 900,
+            "railBottom": 900
+          }
+        },
+        {
+          "slug": "ft-irc",
+          "chapters": 5,
+          "components": 5,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 900,
+            "panelBottom": 900,
+            "railBottom": 900
+          }
+        },
+        {
+          "slug": "inception",
+          "chapters": 5,
+          "components": 7,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 900,
+            "panelBottom": 900,
+            "railBottom": 900
+          }
+        }
+      ],
+      "audits": [
+        {
+          "where": "home",
+          "violations": []
+        },
+        {
+          "where": "contact",
+          "violations": []
+        },
+        {
+          "where": "story",
+          "violations": []
+        },
+        {
+          "where": "inspector",
+          "violations": []
+        },
+        {
+          "where": "summary",
+          "violations": []
+        }
+      ],
+      "errors": [],
+      "missingAssets": []
+    },
+    {
+      "name": "phone",
+      "projects": [
+        {
+          "slug": "geodispatch",
+          "chapters": 6,
+          "components": 6,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 844,
+            "panelBottom": 783,
+            "railBottom": 844
+          }
+        },
+        {
+          "slug": "webserv",
+          "chapters": 5,
+          "components": 5,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 844,
+            "panelBottom": 783,
+            "railBottom": 844
+          }
+        },
+        {
+          "slug": "ft-irc",
+          "chapters": 5,
+          "components": 5,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 844,
+            "panelBottom": 783,
+            "railBottom": 844
+          }
+        },
+        {
+          "slug": "inception",
+          "chapters": 5,
+          "components": 7,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 844,
+            "panelBottom": 783,
+            "railBottom": 844
+          }
+        }
+      ],
+      "audits": [
+        {
+          "where": "home",
+          "violations": []
+        },
+        {
+          "where": "contact",
+          "violations": []
+        },
+        {
+          "where": "story",
+          "violations": []
+        },
+        {
+          "where": "inspector",
+          "violations": []
+        },
+        {
+          "where": "summary",
+          "violations": []
+        }
+      ],
+      "errors": [],
+      "missingAssets": []
+    },
+    {
+      "name": "small-phone",
+      "projects": [
+        {
+          "slug": "geodispatch",
+          "chapters": 6,
+          "components": 6,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 568,
+            "panelBottom": 507,
+            "railBottom": 568
+          }
+        },
+        {
+          "slug": "webserv",
+          "chapters": 5,
+          "components": 5,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 568,
+            "panelBottom": 507,
+            "railBottom": 568
+          }
+        },
+        {
+          "slug": "ft-irc",
+          "chapters": 5,
+          "components": 5,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 568,
+            "panelBottom": 507,
+            "railBottom": 568
+          }
+        },
+        {
+          "slug": "inception",
+          "chapters": 5,
+          "components": 7,
+          "fit": {
+            "panelFits": true,
+            "railFits": true,
+            "rootHeight": 568,
+            "panelBottom": 507,
+            "railBottom": 568
+          }
+        }
+      ],
+      "audits": [],
+      "errors": [],
+      "missingAssets": []
+    },
+    {
+      "name": "landscape",
+      "projects": [
+        {
+          "slug": "geodispatch",
+          "chapters": 6,
+          "components": 6,
+          "fit": {
+            "panelFits": false,
+            "railFits": false,
+            "rootHeight": 375,
+            "panelBottom": 452.46875,
+            "railBottom": 469.46875
+          }
+        },
+        {
+          "slug": "webserv",
+          "chapters": 5,
+          "components": 5,
+          "fit": {
+            "panelFits": false,
+            "railFits": false,
+            "rootHeight": 375,
+            "panelBottom": 452.46875,
+            "railBottom": 469.46875
+          }
+        },
+        {
+          "slug": "ft-irc",
+          "chapters": 5,
+          "components": 5,
+          "fit": {
+            "panelFits": false,
+            "railFits": false,
+            "rootHeight": 375,
+            "panelBottom": 452.46875,
+            "railBottom": 469.46875
+          }
+        },
+        {
+          "slug": "inception",
+          "chapters": 5,
+          "components": 7,
+          "fit": {
+            "panelFits": false,
+            "railFits": false,
+            "rootHeight": 375,
+            "panelBottom": 452.46875,
+            "railBottom": 469.46875
+          }
+        }
+      ],
+      "audits": [],
+      "errors": [],
+      "missingAssets": []
+    }
+  ],
+  "noJavaScriptFallback": true
+}

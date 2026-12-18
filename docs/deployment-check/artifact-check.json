@@ -1,0 +1,82 @@
+{
+  "files": [
+    {
+      "name": "components.js",
+      "bytes": 10350,
+      "gzipBytes": 3339
+    },
+    {
+      "name": "favicon.svg",
+      "bytes": 202,
+      "gzipBytes": 171
+    },
+    {
+      "name": "index.html",
+      "bytes": 7573,
+      "gzipBytes": 2395
+    },
+    {
+      "name": "inspector.js",
+      "bytes": 17801,
+      "gzipBytes": 5229
+    },
+    {
+      "name": "projects.js",
+      "bytes": 10674,
+      "gzipBytes": 3300
+    },
+    {
+      "name": "script.js",
+      "bytes": 28108,
+      "gzipBytes": 8210
+    },
+    {
+      "name": "style.css",
+      "bytes": 15365,
+      "gzipBytes": 3770
+    }
+  ],
+  "totalBytes": 90073,
+  "gzipBytes": 26414,
+  "localAssets": [
+    {
+      "url": "favicon.svg",
+      "status": 200,
+      "type": "image/svg+xml"
+    },
+    {
+      "url": "style.css",
+      "status": 200,
+      "type": "text/css"
+    },
+    {
+      "url": "projects.js",
+      "status": 200,
+      "type": "text/javascript"
+    },
+    {
+      "url": "components.js",
+      "status": 200,
+      "type": "text/javascript"
+    },
+    {
+      "url": "inspector.js",
+      "status": 200,
+      "type": "text/javascript"
+    },
+    {
+      "url": "script.js",
+      "status": 200,
+      "type": "text/javascript"
+    }
+  ],
+  "missingAssetStatus": 404,
+  "sourceOnlyArtifactsExcluded": true,
+  "privateMaterialScan": "pass",
+  "vercel": {
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "framework": null,
+    "buildCommand": "npm run build",
+    "outputDirectory": "dist"
+  }
+}

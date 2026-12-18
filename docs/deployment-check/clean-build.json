@@ -1,0 +1,35 @@
+{
+  "stage": "/var/folders/kc/6h_49br158d9vlx_djz4fh9w0000gn/T/portfolio-deploy-taQI8Y",
+  "checks": [
+    {
+      "command": "npm ci",
+      "status": 0,
+      "output": "added 18 packages, and audited 19 packages in 776ms\n\n9 packages are looking for funding\n  run `npm fund` for details\n\nfound 0 vulnerabilities",
+      "error": "npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:\nnpm warn install-scripts   fsevents@2.3.3 (install: (install scripts present))\nnpm warn install-scripts\nnpm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow."
+    },
+    {
+      "command": "npm run lint",
+      "status": 0,
+      "output": "> houssam-portfolio@0.0.0 lint\n> oxlint script.js projects.js components.js inspector.js scripts/build-static.mjs",
+      "error": ""
+    },
+    {
+      "command": "npm test",
+      "status": 0,
+      "output": "> houssam-portfolio@0.0.0 test\n> node --check script.js && node --check projects.js && node --check components.js && node --check inspector.js",
+      "error": ""
+    },
+    {
+      "command": "npm run build",
+      "status": 0,
+      "output": "> houssam-portfolio@0.0.0 build\n> node scripts/build-static.mjs\n\nBuilt static portfolio files in dist/",
+      "error": ""
+    },
+    {
+      "command": "npm audit --json",
+      "status": 0,
+      "output": "{\n  \"auditReportVersion\": 2,\n  \"vulnerabilities\": {},\n  \"metadata\": {\n    \"vulnerabilities\": {\n      \"info\": 0,\n      \"low\": 0,\n      \"moderate\": 0,\n      \"high\": 0,\n      \"critical\": 0,\n      \"total\": 0\n    },\n    \"dependencies\": {\n      \"prod\": 1,\n      \"dev\": 62,\n      \"optional\": 48,\n      \"peer\": 0,\n      \"peerOptional\": 0,\n      \"total\": 62\n    }\n  }\n}",
+      "error": ""
+    }
+  ]
+}
