@@ -286,8 +286,8 @@ function selectComponent(id) {
   for (const [title, key] of [
     ["What it is", "what"],
     ["How it works", "how"],
-    ["Why it is used", "why"],
-    ["Contribution / context", "scope"],
+    ["Why it matters", "why"],
+    ["My part", "scope"],
   ]) {
     const heading = document.createElement("h3"),
       paragraph = document.createElement("p");

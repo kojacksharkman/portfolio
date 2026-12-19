@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import "../flight.js";
 const { position, station, camera } = globalThis.FLIGHT;
 // A long journey must remain monotonic, bounded and continuous at every border.
@@ -34,7 +35,7 @@ for (let current = 0; current <= 6; current += 0.01) {
     );
   }
 }
-// Neighboring windows must clear the center before they cross. At rest the
+// Only the star remains at the shared midpoint of two projects. At rest the
 // current one is fully legible even after arriving from the other direction.
 for (let i = 2; i <= 5; i++) {
   const atRest = FLIGHT.windowPose(i, i);
@@ -49,7 +50,17 @@ for (let i = 2; i <= 5; i++) {
     const left = FLIGHT.windowPose(i, i + k / 100);
     const right = FLIGHT.windowPose(i + 1, i + k / 100);
     assert.equal(left.copy * right.copy, 0);
-    assert.ok(left.alpha + right.alpha > 0.8);
+    assert.equal(left.alpha * right.alpha, 0, "No overlapping fragments");
+    if (k < 39 || k > 61) assert.ok(left.alpha + right.alpha > 0.98);
+    if (k === 50) assert.equal(left.alpha + right.alpha, 0);
+    if (k >= 33 && k <= 67) {
+      const star = FLIGHT.routeSignal(i, null, null, i + k / 100 - i, 100, 100);
+      assert.ok(star.size >= 1, "The star carries the transition");
+      for (const card of [left, right]) {
+        assert.ok(Math.abs(50 + card.x - star.x) < 1e-6);
+        assert.ok(Math.abs(50 + card.y - star.y) < 1e-6);
+      }
+    }
   }
 }
 for (const entering of [true, false]) {
@@ -131,12 +142,82 @@ console.log(
   "Motion continuity, bounds, reversibility and reduced-motion contracts pass.",
 );
 
+// Every leg starts at the outgoing light, passes continuously through
+// the fold and lands on the incoming marker, even with different layouts.
+for (const [w, h] of [
+  [375, 740],
+  [1440, 900],
+]) {
+  const a = { x: 0.28 * w, y: 0.32 * h, size: 1 },
+    b = { x: 0.15 * w, y: 0.25 * h, size: 0.34 };
+  for (let i = 0; i < 6; i++) {
+    const point = (t) => FLIGHT.routeSignal(i, a, b, t, w, h);
+    assert.deepEqual(point(0), a);
+    assert.deepEqual(point(1), b);
+    assert.deepEqual(point(0.5), { x: w / 2, y: h / 2, size: 1.15 });
+    for (let k = 1; k <= 200; k++) {
+      const u = point((k - 1) / 200),
+        v = point(k / 200);
+      assert.ok(Math.hypot(v.x - u.x, v.y - u.y) < 0.02 * Math.max(w, h));
+    }
+  }
+}
+// A shortcut skips whole sections with the same light on both sides.
+for (const [start, end] of [
+  [0, 2],
+  [1, 5],
+  [5, 2],
+  [6, 0],
+]) {
+  const direction = Math.sign(end - start);
+  const point = (n, phase, progress) =>
+    FLIGHT.passagePosition(n, { phase, progress, direction });
+  assert.equal(point(start, "departing", 0), start);
+  assert.equal(point(end, "arriving", 1), end);
+  for (const position of [
+    point(start, "departing", 1),
+    point(start, "covered", 0),
+    point(end, "arriving", 0),
+  ]) {
+    const i = Math.floor(position);
+    assert.equal(position - i, 0.5);
+    assert.deepEqual(FLIGHT.routeSignal(i, null, null, 0.5, 400, 800), {
+      x: 200,
+      y: 400,
+      size: 1.15,
+    });
+  }
+}
+
 // A component must have an illustration, readable details and a unique target
 // in the walkthrough and the interactive inspector.
 await import("../projects.js");
 await import("../components.js");
 await import("../component-art.js");
-for (const { slug } of PORTFOLIO_PROJECTS) {
+const markup = await readFile(
+  new URL("../index.html", import.meta.url),
+  "utf8",
+);
+const previews = [
+  ...markup.matchAll(/<p class="project-description">([^<]+)<\/p>/g),
+].map((m) => m[1].trim().replace(/\s+/g, " "));
+assert.deepEqual(
+  previews,
+  PORTFOLIO_PROJECTS.map((p) => p.overview),
+);
+for (const {
+  slug,
+  overview,
+  technicalRole,
+  chapters,
+  nodes,
+} of PORTFOLIO_PROJECTS) {
+  assert.ok(overview && technicalRole);
+  for (const chapter of chapters)
+    assert.ok(
+      chapter.path.every((i) => nodes[i]),
+      chapter.title,
+    );
   const components = PORTFOLIO_COMPONENTS[slug];
   assert.ok(components.length);
   assert.equal(

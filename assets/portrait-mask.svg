@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1200">
+  <!-- Keep the hair's fine rim and let the shirt dissolve into the field. -->
+  <defs>
+    <filter id="soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop offset=".69" stop-color="white"/>
+      <stop offset=".79" stop-color="white" stop-opacity=".72"/>
+      <stop offset=".9" stop-color="white" stop-opacity=".16"/>
+      <stop offset=".99" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fade)" filter="url(#soft)" d="
+    M268 442 Q182 321 255 227 Q321 135 459 131
+    Q575 136 631 222 Q666 270 638 379
+    Q675 361 668 429 Q663 524 623 518
+    C628 646 634 685 667 704 L904 833
+    Q967 880 958 1012 L930 1200 H27
+    C6 1020 9 918 105 839 L378 708 L377 683
+    Q300 595 286 501 Q252 449 268 442 Z"/>
+</svg>

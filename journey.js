@@ -61,9 +61,15 @@
     if (passage || projectOpen) return;
     cancelDrift();
     page?.stop();
+    const fromHome = scrollY < section.offsetHeight * 0.15;
+    const branch =
+      fromHome && !reduced.matches && !!target.querySelector("[data-project]");
     passage = {
       target,
-      phase: "departing",
+      branch,
+      direction: Math.sign(target.offsetTop - scrollY),
+      phase: branch ? "connecting" : "departing",
+      progress: 0,
       started: performance.now(),
       reduced: reduced.matches,
     };
@@ -82,11 +88,18 @@
     }
     const duration = passage.reduced
       ? 100
-      : passage.phase === "departing"
-        ? 420
-        : 620;
+      : { connecting: 340, departing: 420, covered: 80, arriving: 620 }[
+          passage.phase
+        ];
     const progress = Math.min(1, (now - passage.started) / duration);
-    if (passage.phase === "departing") {
+    passage.progress = smooth(progress);
+    if (passage.phase === "connecting") {
+      if (progress === 1) {
+        passage.phase = "departing";
+        passage.progress = 0;
+        passage.started = now;
+      }
+    } else if (passage.phase === "departing") {
       coverOrigin(smooth(progress));
       if (progress === 1) {
         // Paint a fully closed frame before moving the document, even after a dropped frame.
@@ -97,6 +110,7 @@
       if (now - passage.started >= (passage.reduced ? 0 : 80)) {
         land();
         passage.phase = "arriving";
+        passage.progress = 0;
         passage.started = now;
       }
     } else {
@@ -293,7 +307,7 @@
       cameraPage,
       cameraReader,
       page: position,
-
+      passage,
       returning: !!passage,
       moving:
         !projectOpen && (Math.abs(raw) > 12 || page?.isScrolling === "smooth"),

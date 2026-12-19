@@ -118,7 +118,7 @@
               <h2 class="about-name" aria-label="Houssam El Mossaid Idrissi">
                 <span class="about-name-first" aria-hidden="true">Houssam</span>
                 <span class="about-name-last" aria-hidden="true"
-                  >El Mossaid Idrissi</span
+                  ><i class="signal-stop"></i>El Mossaid Idrissi</span
                 >
               </h2>
             </header>
@@ -165,16 +165,21 @@
               decoding="async"
             />
             <div class="window-copy">
-              <p class="project-number"><span>01</span> Disaster response</p>
+              <p class="project-number">
+                <span>01<i class="signal-stop" aria-hidden="true"></i></span>
+                Disaster response
+              </p>
               <h2>GeoDispatch</h2>
               <p class="project-description">
-                Sensor alerts become coordinated emergency responses on a live
-                map.
+                GeoDispatch is an app for emergency teams. It maps disaster
+                alerts and uses AI to suggest where help is needed first.
               </p>
               <dl class="window-specs">
                 <div>
                   <dt>My role</dt>
-                  <dd>DevOps &amp; observability</dd>
+                  <dd>
+                    I set up alerts for app problems and automatic backups.
+                  </dd>
                 </div>
                 <div>
                   <dt>Tools</dt>
@@ -182,7 +187,7 @@
                 </div>
               </dl>
               <button id="enter" data-project="geodispatch">
-                Explore the system <span aria-hidden="true">↗</span>
+                See how it works <span aria-hidden="true">↗</span>
               </button>
             </div>
           </article>
@@ -199,17 +204,20 @@
             />
             <div class="window-copy">
               <p class="project-number">
-                <span>02</span> Systems &amp; protocols
+                <span>02<i class="signal-stop" aria-hidden="true"></i></span>
+                Web server
               </p>
               <h2>Webserv</h2>
               <p class="project-description">
-                A web server that turns raw TCP bytes into validated HTTP
-                requests and responses.
+                Webserv is a web server. When you click a link, it finds the
+                page and sends it to your browser.
               </p>
               <dl class="window-specs">
                 <div>
                   <dt>My role</dt>
-                  <dd>Request parsing, validation &amp; serialization</dd>
+                  <dd>
+                    I wrote the code that reads requests and prepares replies.
+                  </dd>
                 </div>
                 <div>
                   <dt>Tools</dt>
@@ -217,7 +225,7 @@
                 </div>
               </dl>
               <button data-project="webserv">
-                Explore the system <span aria-hidden="true">↗</span>
+                See how it works <span aria-hidden="true">↗</span>
               </button>
             </div>
           </article>
@@ -234,17 +242,18 @@
             />
             <div class="window-copy">
               <p class="project-number">
-                <span>03</span> Networks &amp; conversations
+                <span>03<i class="signal-stop" aria-hidden="true"></i></span>
+                Group chat
               </p>
               <h2>ft_irc</h2>
               <p class="project-description">
-                An IRC server with a bot that answers commands and recommends
-                music, films and books.
+                ft_irc is a chat server for group and private conversations. Its
+                built-in bot can suggest a song, film, show or book.
               </p>
               <dl class="window-specs">
                 <div>
                   <dt>My role</dt>
-                  <dd>IRC bot development</dd>
+                  <dd>I built the bot and its collection of suggestions.</dd>
                 </div>
                 <div>
                   <dt>Tools</dt>
@@ -252,7 +261,7 @@
                 </div>
               </dl>
               <button data-project="ft-irc">
-                Explore the system <span aria-hidden="true">↗</span>
+                See how it works <span aria-hidden="true">↗</span>
               </button>
             </div>
           </article>
@@ -269,17 +278,18 @@
             />
             <div class="window-copy">
               <p class="project-number">
-                <span>04</span> Infrastructure &amp; operations
+                <span>04<i class="signal-stop" aria-hidden="true"></i></span>
+                Website hosting
               </p>
               <h2>Inception</h2>
               <p class="project-description">
-                Isolated containers serve a WordPress site over HTTPS and keep
-                its data across restarts.
+                Inception is a way to host a WordPress website. It keeps posts
+                and photos safe when the software changes.
               </p>
               <dl class="window-specs">
                 <div>
                   <dt>My role</dt>
-                  <dd>Infrastructure design &amp; administration</dd>
+                  <dd>I set up the site and its storage.</dd>
                 </div>
                 <div>
                   <dt>Tools</dt>
@@ -287,7 +297,7 @@
                 </div>
               </dl>
               <button data-project="inception">
-                Explore the system <span aria-hidden="true">↗</span>
+                See how it works <span aria-hidden="true">↗</span>
               </button>
             </div>
           </article>
@@ -295,7 +305,7 @@
       </section>
       <section id="contact">
         <div class="hold">
-          <h2>Send a signal</h2>
+          <h2><i class="signal-stop" aria-hidden="true"></i>Send a signal</h2>
           <address class="contact-details">
             <a class="contact-email" href="mailto:houssamidrissi.leet@gmail.com"
               >houssamidrissi.leet@gmail.com</a
@@ -345,6 +355,7 @@
               aria-expanded="false"
               aria-controls="chapter-list"
             >
+              <span id="reader-track" aria-hidden="true"></span>
               <span id="step-title"></span>
               <span id="step-short"></span>
             </button>
@@ -408,6 +419,8 @@
         </div>
       </div>
     </div>
+    <canvas id="signal-trail" aria-hidden="true"></canvas>
+    <div id="signal-beacon" aria-hidden="true"></div>
     <script src="projects.js"></script>
     <script src="components.js"></script>
     <script src="component-art.js"></script>

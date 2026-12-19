@@ -5,9 +5,9 @@ globalThis.createSignalMap = (root, shortcuts) => {
   const source = root.querySelector("button");
   const captions = [
     "Disaster response",
-    "HTTP server",
-    "Chat & automation",
-    "Container infrastructure",
+    "Web server",
+    "Group chat",
+    "Website hosting",
   ];
   root.hidden = false;
   const nodes = shortcuts.map((link, i) => {
@@ -127,6 +127,7 @@ globalThis.createSignalMap = (root, shortcuts) => {
   source.addEventListener("lostpointercapture", release);
   source.addEventListener("pointerup", release);
   source.addEventListener("click", () => {
+    if (JOURNEY.status.returning) return;
     pulse = 0;
     dirty = true;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -207,13 +208,16 @@ globalThis.createSignalMap = (root, shortcuts) => {
     }
   }
   let wasStill = false;
-  function draw(t, dt, still, light) {
+  function draw(t, dt, still, light, locked) {
     if (still && wasStill && !dirty) return;
     wasStill = still;
     dirty = false;
     if (still) t = 0;
-    const mix =
-      still || !dt ? 1 : 1 - Math.exp(-dt / (drag != null ? 32 : 175));
+    const mix = locked
+      ? 0
+      : still || !dt
+        ? 1
+        : 1 - Math.exp(-dt / (drag != null ? 32 : 175));
     const steer = pointer ? (drag != null ? 1 : still ? 0 : 0.12) : 0;
     x += mix * (originX + ((pointer?.x ?? originX) - originX) * steer - x);
     y += mix * (originY + ((pointer?.y ?? originY) - originY) * steer - y);
@@ -233,13 +237,180 @@ globalThis.createSignalMap = (root, shortcuts) => {
         0.45 + node.intensity * 0.48,
       );
     }
-    glow(x, y, Math.min(140, w * 0.15), 0.58 + 0.09 * Math.sin(t * 2));
-    glow(x, y, 25, 0.92);
+
     if (pulse >= 0) {
       pulse += dt / 680;
       if (pulse > 1 || still) pulse = -1;
     }
     ctx.globalAlpha = 1;
   }
-  return { draw };
+  function destination(target) {
+    const node = nodes.find((n) => n.a.hash === "#" + target.id);
+    const bounds = root.getBoundingClientRect();
+    return { x: bounds.left + node.x, y: bounds.top + node.y, size: 0.65 };
+  }
+  // Park the source only once Home has faded. A drag should not leave
+  // the source resting on top of a link on the next visit.
+  function park() {
+    if (x === originX && y === originY) return;
+    x = originX;
+    y = originY;
+    pointer = null;
+    pulse = -1;
+    dirty = true;
+  }
+  return { draw, destination, park };
+};
+
+// The beacon stays outside the fading panels. Only its recent positions
+// generate a trail, so it cannot appear from an unrelated edge of the screen.
+globalThis.createGuide = (stages, map) => {
+  const beacon = document.getElementById("signal-beacon");
+  const trail = document.getElementById("signal-trail");
+  const ink = trail.getContext("2d");
+  const track = document.getElementById("reader-track");
+  const stops = stages.map(({ panel }) =>
+    panel.querySelector(".signal-source,.signal-stop"),
+  );
+  const history = [];
+  let previous,
+    jump,
+    departure,
+    node,
+    painted = false;
+  const mix = FLIGHT.interpolate;
+
+  function resize() {
+    const ratio = Math.min(1.5, devicePixelRatio);
+    trail.width = innerWidth * ratio;
+    trail.height = innerHeight * ratio;
+    ink.setTransform(ratio, 0, 0, ratio, 0, 0);
+    history.length = 0;
+    painted = false;
+  }
+  resize();
+  addEventListener("resize", resize);
+
+  function dock(i) {
+    const r = stops[i].getBoundingClientRect();
+    const size =
+      i === 0 ? 1 : i === 1 ? 0.68 : i === stops.length - 1 ? 0.88 : 0.58;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, size };
+  }
+  function atPage(state, still, branch) {
+    const i = Math.floor(state),
+      t = state - i;
+    if (still) return dock(Math.round(state));
+    const a = t < 0.5 ? (branch ?? dock(i)) : null;
+    const b = t >= 0.5 ? dock(i + 1) : null;
+    return FLIGHT.routeSignal(i, a, b, t, innerWidth, innerHeight);
+  }
+
+  // Leave Home along the selected filament. After the connection, the
+  // branch tip replaces the source as the first point on the same path.
+  function shortcut(passage, state) {
+    if (jump !== passage) {
+      jump = passage;
+      departure = previous ?? dock(0);
+      node = map.destination(passage.target);
+    }
+    if (passage.phase !== "connecting") return atPage(state, false, node);
+    const t = passage.progress;
+    const p = mix(departure, node, t);
+    p.y = departure.y + (node.y - departure.y) * t * t * (3 - 2 * t);
+    return p;
+  }
+  function trace(point, now, still) {
+    if (painted) ink.clearRect(0, 0, innerWidth, innerHeight);
+    painted = false;
+    if (still) {
+      history.length = 0;
+      return;
+    }
+    const newest = history.at(-1);
+    if (!newest || Math.hypot(newest.x - point.x, newest.y - point.y) > 0.8)
+      history.push({ ...point, now });
+    while (history.length && now - history[0].now > 220) history.shift();
+    if (history.length < 2) return;
+    painted = true;
+    ink.lineCap = "round";
+    ink.strokeStyle = "white";
+    ink.globalCompositeOperation = "lighter";
+    for (let i = 1; i < history.length; i++) {
+      const a = history[i - 1],
+        b = history[i];
+      const strength = (1 - (now - a.now) / 220) ** 2;
+      const dx = b.x - a.x,
+        dy = b.y - a.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < 0.1) continue;
+      const width = Math.min(6, distance * 0.09) * strength;
+      for (const scale of [5, 1, 0.25]) {
+        ink.globalAlpha =
+          strength * (scale === 5 ? 0.055 : scale === 1 ? 0.29 : 0.84);
+        ink.lineWidth = Math.max(0.4, width * scale);
+        ink.beginPath();
+        ink.moveTo(a.x, a.y);
+        ink.lineTo(b.x, b.y);
+        ink.stroke();
+      }
+    }
+  }
+  function draw(now, state, passage, reader, still) {
+    let point =
+      passage?.branch && passage.phase !== "arriving" && !still
+        ? shortcut(passage, state)
+        : atPage(state, still);
+    if (reader) {
+      const r = track.getBoundingClientRect();
+      const progress = reader.depth / (reader.count - 1);
+      track.style.setProperty("--progress", progress * 100 + "%");
+      const target = {
+        x: r.left + progress * r.width,
+        y: r.top + r.height / 2,
+        size: 0.36,
+      };
+      point = mix(point, target, reader.mix);
+    }
+    present(now, point, still, null);
+  }
+  // Follow the chosen part as the model turns. Fall back to the header
+  // when its label is hidden or outside the viewport.
+  function inspect(now, viewer, still) {
+    const label =
+      viewer.labels &&
+      viewer.records.find((r) => r.id === viewer.selected)?.labelBounds;
+    const element = document.getElementById(
+      label ? "inspect-canvas" : "inspect-project",
+    );
+    const box = element.getBoundingClientRect();
+    const point = label
+      ? { x: box.left + label.left, y: box.top + label.top, size: 0.39 }
+      : { x: box.left + 9, y: box.top + box.height / 2, size: 0.44 };
+    present(now, point, still, label ? viewer.selected : "model");
+  }
+  let focus = null,
+    transfer;
+  function present(now, point, still, nextFocus) {
+    if (focus !== nextFocus) {
+      focus = nextFocus;
+      transfer = previous && { from: previous, start: now };
+    }
+    if (transfer) {
+      const t = Math.min(1, (now - transfer.start) / 310);
+      if (still || t >= 1) transfer = null;
+      else point = mix(transfer.from, point, t * t * (3 - 2 * t));
+    }
+    trace(point, now, still);
+    beacon.style.transform =
+      "translate3d(" +
+      point.x +
+      "px," +
+      point.y +
+      "px,0) translate(-50%,-50%) scale(" +
+      point.size +
+      ")";
+    previous = point;
+  }
+  return { draw, inspect };
 };

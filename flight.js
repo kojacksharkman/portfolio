@@ -55,35 +55,54 @@
       turn,
     };
   }
-  // The two sides of each cut share a seam. Send the old scene to one
-  // side of it while the next scene develops on the opposite side.
+  // Each pair of scenes shares one moving center. Both the card and the
+  // star follow it through the fold, including when scrolling in reverse.
   const seams = [
+    [0.7, -0.4],
     [0, 1],
     [1, -0.14],
     [-0.18, -1],
     [-1, 0.24],
     [0, -1],
   ];
+  function fold(index, t) {
+    if (t <= 0.09 || t === 0.5 || t >= 0.91) return { x: 0, y: 0 };
+    const [dx, dy] = seams[index] ?? [0, 1];
+    const u = clamp((t - 0.09) / 0.82);
+    const wave = Math.sin(2 * Math.PI * u);
+    const sweep = -0.13 * wave * Math.sin(Math.PI * u) ** 2;
+    const arc = 0.045 * wave ** 2;
+    return { x: sweep * dx - arc * dy, y: sweep * dy + arc * dx };
+  }
+  // Distant links skip the unseen sections at the exact center of the
+  // fold. Both halves use the same renderer as neighboring pages.
+  function passagePosition(state, passage) {
+    if (!passage || passage.reduced || passage.phase === "connecting")
+      return state;
+    const { phase, progress, direction } = passage;
+    const arriving = phase === "arriving";
+    const edge = Math.round(state) + (arriving ? -direction : direction) * 0.5;
+    if (phase === "covered") return edge;
+    return state + (edge - state) * (arriving ? 1 - progress : progress);
+  }
   function windowPose(index, current, reduced = false) {
     const delta = index - current;
     const distance = Math.abs(delta);
-    const entering = delta >= 0;
-    const [dx, dy] = seams[index - (entering ? 2 : 1)];
-    const peel = reduced ? 0 : ease((distance - 0.085) / 0.565);
-    const travel = peel * (entering ? 1 : -1);
-    const alpha = reduced
-      ? 1 - ease((distance - 0.24) / 0.32)
-      : 1 - ease((distance - 0.31) / 0.37);
+    const leg = delta > 0 ? index - 1 : index;
+    const center = fold(leg, current - leg);
+    const peel = reduced ? 0 : ease((distance - 0.09) / 0.41);
     return {
-      x: dx * travel * 32,
-      y: dy * travel * 34,
-      scale: 1 - peel * (index === 3 ? 0.29 : 0.46),
-      yaw: -dx * travel * 23,
-      pitch: dy * travel * 21,
-      alpha,
+      x: reduced ? 0 : center.x * 100,
+      y: reduced ? 0 : center.y * 100,
+      scale: 1 - peel * 0.94,
+      yaw: reduced ? 0 : -center.x * 150,
+      pitch: reduced ? 0 : center.y * 135,
+      alpha: reduced
+        ? 1 - ease((distance - 0.24) / 0.32)
+        : 1 - ease((distance - 0.385) / 0.105),
       peel,
-      cut: reduced ? 0 : ease((distance - 0.27) / 0.36),
-      copy: reduced ? 1 : 1 - ease((distance - 0.11) / 0.16),
+      cut: reduced ? 0 : ease((distance - 0.215) / 0.285),
+      copy: reduced ? 1 : 1 - ease((distance - 0.095) / 0.12),
     };
   }
   // A single clipped live article retains native links, focus and text.
@@ -102,91 +121,66 @@
     }
     return "polygon(" + front.concat(back.reverse()).join(",") + ")";
   }
-  function aperture(index, peel, entering) {
-    if (peel <= 0) return "none";
+  // Every mask contracts around the same point. Offsets only develop
+  // between the two endpoints, so no detached fragments survive the fold.
+  function aperture(index, cut, entering) {
+    if (cut <= 0) return "none";
     const d = entering ? 1 : -1;
+    const radius = 50 * (1 - cut);
     if (index === 2) {
-      // A radar return expands from the locator in the terrain.
-      const r = 104 * (1 - peel);
-      return "ellipse(" + r + "% " + r * 1.16 + "% at var(--locator, 76% 42%))";
+      return "circle(" + 72 * (1 - cut) + "% at 50% 50%)";
     }
     if (index === 3) {
-      // Request and response fragments arrive in alternating packets.
+      // Interleaved request and response packets feed into the center.
       return strips(15, false, (i) => {
-        const cut =
-          100 * clamp(1.32 * peel - 0.32 * (0.5 + 0.5 * Math.sin(i * 1.55)));
-        return i % 2 === (entering ? 0 : 1) ? [cut, 100] : [0, 100 - cut];
+        const offset =
+          d * (i % 2 ? 1 : -1) * Math.sin((cut * Math.PI) / 2) * radius * 0.92;
+        return [50 - radius + offset, 50 + radius + offset];
       });
     }
     if (index === 4) {
-      // Grow the waveform into the whole page, then mute it in reverse.
-      return strips(53, true, (i) => {
+      // The chat waveform gradually narrows to its baseline.
+      return strips(61, true, (i) => {
         const wave =
-          0.5 + 0.5 * Math.sin(i * 0.7 + d * peel * 5) * Math.cos(i * 0.31);
-        const amp = 50 * clamp((1 - peel) * (1 + peel * (wave * 2.4 - 1)));
+          0.5 + 0.5 * Math.sin(i * 0.7 + d * cut * 5) * Math.cos(i * 0.31);
+        const amp = radius * (1 + cut * (wave * 2.4 - 1));
         return [50 - amp, 50 + amp];
       });
     }
-    // The container stack separates into four offset layers.
+    // Four staggered container layers slide together.
     return strips(4, false, (i) => {
-      const shift = 100 * clamp(1.6 * peel - 0.2 * (entering ? i : 3 - i));
-      return entering ? [shift, 100] : [0, 100 - shift];
+      const offset = d * (i - 1.5) * radius * cut;
+      return [50 - radius + offset, 50 + radius + offset];
     });
   }
-  // Carry the Home signal across each cut. Its location and trail are
-  // functions of scroll distance, so a reversal also rewinds the pulse.
-  function handoff(g, w, h, state) {
-    const page = Math.floor(state);
-    const t = clamp((state - page - 0.21) / 0.58);
-    if (!t || t >= 1) return;
-    const [dx, dy] = seams[page - 1] ?? [1, 0.1];
-    const alpha = Math.sin(Math.PI * t) ** 2;
-    const span = Math.hypot(dx * w, dy * h);
-    const spread = Math.min(w, h);
-    g.save();
-    g.translate(w * 0.5, h * 0.5);
-    g.rotate(Math.atan2(dy * h, dx * w));
-    const x = (t - 0.5) * span;
-    g.globalCompositeOperation = "lighter";
-    g.strokeStyle = "white";
-    for (let i = 0; i < 26; i++) {
-      const angle = i * 0.31;
-      const y = spread * Math.sin(angle);
-      g.beginPath();
-      g.moveTo(-span * 0.64, y * 0.21);
-      g.bezierCurveTo(-span * 0.26, -y * 0.39, x - span * 0.1, y * 0.08, x, 0);
-      g.bezierCurveTo(
-        x + span * 0.12,
-        -y * 0.08,
-        span * 0.28,
-        y * 0.38,
-        span * 0.64,
-        -y * 0.23,
-      );
-      g.globalAlpha = alpha * (0.035 + 0.065 * Math.cos(i * 3) ** 4);
-      g.stroke();
-    }
-    g.translate(x, 0);
-    g.globalAlpha = alpha;
-    const r = spread * 0.22;
-    const halo = g.createRadialGradient(0, 0, 0, 0, 0, r);
-    halo.addColorStop(0, "white");
-    halo.addColorStop(0.08, "#ffffff73");
-    halo.addColorStop(0.4, "#ffffff20");
-    halo.addColorStop(1, "#ffffff00");
-    g.fillStyle = halo;
-    g.fillRect(-r, -r, r * 2, r * 2);
-    g.fillStyle = "white";
-    g.beginPath();
-    g.moveTo(-r * 0.46, 0);
-    g.lineTo(0, -3);
-    g.lineTo(r * 0.46, 0);
-    g.lineTo(0, 3);
-    g.fill();
-    g.restore();
+  function interpolate(a, b, t) {
+    return {
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      size: a.size + (b.size - a.size) * t,
+    };
+  }
+  function routeSignal(index, a, b, t, w, h) {
+    const origin = t < 0.5 ? a : b;
+    const distance = Math.min(t, 1 - t);
+    if (distance <= 0.09) return origin;
+    const center = fold(index, t);
+    const target = {
+      x: (0.5 + center.x) * w,
+      y: (0.5 + center.y) * h,
+      size: 1 + 0.15 * ease((distance - 0.36) / 0.14),
+    };
+    // Travel from the live marker to the center before the cut narrows.
+    if (distance >= 0.33) return target;
+    const u = (distance - 0.09) / 0.24;
+    const p = interpolate(origin, target, ease(u));
+    p.y -= Math.sin(Math.PI * u) ** 2 * h * 0.042;
+    return p;
   }
   globalThis.FLIGHT = {
-    handoff,
+    interpolate,
+    routeSignal,
+    passagePosition,
     position,
     station,
     windowPose,

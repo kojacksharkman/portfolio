@@ -52,6 +52,7 @@ const shortcuts = stages
     return anchor;
   });
 const signalMap = globalThis.createSignalMap($("#signal-map"), shortcuts);
+const guide = globalThis.createGuide(stages, signalMap);
 function updatePicker(open) {
   const show = !open && state >= 1.65 && state <= PROJECTS.length + 1.35;
   if (picker.hidden === show) picker.hidden = !show;
@@ -69,14 +70,14 @@ let slowFrames = 0;
 let lightEffects = false;
 let lastState = NaN;
 let lastCalm;
-function updateStages() {
-  if (lastState === state && lastCalm === calm.matches) return;
-  lastState = state;
+function updateStages(position) {
+  if (lastState === position && lastCalm === calm.matches) return;
+  lastState = position;
   lastCalm = calm.matches;
   stages.forEach(({ panel, card, button }, index) => {
     const pose = card
-      ? FLIGHT.windowPose(index, state, calm.matches)
-      : FLIGHT.station(index, state, calm.matches);
+      ? FLIGHT.windowPose(index, position, calm.matches)
+      : FLIGHT.station(index, position, calm.matches);
     const alpha = card ? pose.alpha : pose.textAlpha;
     if (alpha < 0.001 && panel.inert && panel.style.visibility === "hidden")
       return;
@@ -89,7 +90,7 @@ function updateStages() {
       card.style.transform = calm.matches
         ? "none"
         : `perspective(1400px) translate3d(${pose.x}vw,${pose.y}vh,0) rotateY(${pose.yaw}deg) rotateX(${pose.pitch}deg) scale(${pose.scale})`;
-      card.style.clipPath = FLIGHT.aperture(index, pose.cut, index >= state);
+      card.style.clipPath = FLIGHT.aperture(index, pose.cut, index >= position);
       card.style.setProperty("--halo", pose.copy);
       card.style.setProperty("--copy", pose.copy);
       card.style.setProperty("--magnify", 1 + pose.peel * 0.45);
@@ -179,19 +180,20 @@ function loadProject(project) {
   element("h2", project.name, summary);
   element("p", project.overview, summary);
   element("p", project.context, summary);
-  element("h3", "My role", summary);
+  element("h3", "My part", summary);
   element("p", project.role, summary);
-  element("h3", "My contribution", summary);
   const list = document.createElement("ul");
   project.contributions.forEach((text) => element("li", text, list));
   summary.append(list);
-  element("h3", "Technologies & tools", summary);
-  const technologies = document.createElement("dl");
+  const technical = document.createElement("details");
+  element("summary", "Technical details and tools", technical);
+  const technologies = element("dl", "", technical);
+  element("dt", "My role", technologies);
+  element("dd", project.technicalRole, technologies);
   project.technologies.forEach(([label, text]) => {
     element("dt", label, technologies);
     element("dd", text, technologies);
   });
-  summary.append(technologies);
   element(
     "p",
     "The animated diagram is a simplified illustration of this project.",
@@ -208,6 +210,7 @@ function loadProject(project) {
       story,
     ).className = "flow";
   }
+  summary.append(technical);
   content.append(summary);
   readerSteps.push({ section: summary });
   chapterPicker.build(project, componentData());
@@ -308,11 +311,20 @@ function draw(now) {
   );
   if (INSPECTOR.active) {
     renderInspector(time);
+    guide.inspect(now, INSPECTOR, calm.matches);
     requestAnimationFrame(draw);
     return;
   }
   updateAtmosphere(frameTime, journey.speed);
-  if (state < 0.51) signalMap.draw(time, dt, calm.matches, lightEffects);
+  if (state < 0.51)
+    signalMap.draw(
+      time,
+      dt,
+      calm.matches,
+      lightEffects,
+      journey.returning || state > 0.015,
+    );
+  else signalMap.park();
   g.clearRect(0, 0, W, H);
   const open = inside.style.display === "block",
     depth = open ? readerPosition(inside.scrollTop) : 0;
@@ -328,9 +340,16 @@ function draw(now) {
     calm.matches,
     journey.cameraPage / $("#home").offsetHeight,
   );
-  if (!open && !calm.matches) FLIGHT.handoff(g, W, H, state);
   if (open) updateReader(depth);
-  updateStages();
+  const position = FLIGHT.passagePosition(state, journey.passage);
+  updateStages(position);
+  guide.draw(
+    now,
+    position,
+    journey.passage,
+    open ? { depth, count: stops.length, mix: detailMix } : null,
+    calm.matches,
+  );
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
@@ -671,7 +690,8 @@ document.querySelectorAll("[data-project]").forEach((button) => {
 function stepBack() {
   if (!detailTarget) return;
   if (!$("#chapter-panel").inert) chapterPicker.close();
-  else if (INSPECTOR.active && INSPECTOR.selected) MODEL_VIEWER.closeComponent();
+  else if (INSPECTOR.active && INSPECTOR.selected)
+    MODEL_VIEWER.closeComponent();
   else if (INSPECTOR.active) MODEL_VIEWER.closeInspector();
   else show(false);
 }
