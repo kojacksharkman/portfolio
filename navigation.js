@@ -16,7 +16,7 @@
     menuOpen = false;
     links.hidden = compact.matches;
     toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-label", "Open section navigation");
+    toggle.setAttribute("aria-label", "Open navigation menu");
     if (returnFocus && compact.matches && !nav.hidden) toggle.focus();
   }
 
@@ -80,7 +80,7 @@
       menuOpen = true;
       links.hidden = false;
       toggle.setAttribute("aria-expanded", "true");
-      toggle.setAttribute("aria-label", "Close section navigation");
+      toggle.setAttribute("aria-label", "Close navigation menu");
       setShown(true);
     }
   });

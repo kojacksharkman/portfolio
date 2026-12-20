@@ -286,8 +286,24 @@ globalThis.createSignalMap = (root, shortcuts) => {
     }
   }
   let wasStill = false;
+  let elapsed = 0;
   function draw(t, dt, still, light, locked) {
     if (still && wasStill && !dirty) return;
+    light ||= w < 760;
+    // Idle filaments can run at half rate. Keep the guide and input at full rate.
+    elapsed += dt;
+    if (
+      light &&
+      !dirty &&
+      !still &&
+      !locked &&
+      drag == null &&
+      pulse < 0 &&
+      elapsed < 32
+    )
+      return;
+    dt = elapsed;
+    elapsed = 0;
     wasStill = still;
     dirty = false;
     if (still) t = 0;

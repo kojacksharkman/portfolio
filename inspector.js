@@ -8,7 +8,6 @@ const INSPECTOR = {
   selected: null,
   records: [],
   project: null,
-  down: null,
 };
 function modelHull(points) {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -77,7 +76,7 @@ function drawComponentMarkers(records, context) {
   const blend = calm.matches ? 1 : 1 - Math.exp(-elapsed / 85);
   layout.time = now;
   context.save();
-  context.font = `500 ${compact ? 10 : bounds.width > 1100 ? 14 : 12}px Archivo, sans-serif`;
+  context.font = `500 ${bounds.width > 1100 ? 14 : 12}px Archivo, sans-serif`;
   context.textAlign = "left";
   context.textBaseline = "middle";
   const occupied = [],
@@ -250,13 +249,36 @@ function prepareInspector(project) {
   document.getElementById("inspect-project").textContent =
     project.name + " / Inspect";
 }
+const touches = new Map();
+const poster = document.getElementById("inspect-poster");
+const modelHint = document.querySelector(".inspect-hint");
+const controlsHint = modelHint.textContent.trim();
+
+function loadModel() {
+  if (globalThis.SCULPTURES) return;
+  const art = document
+    .querySelector('[data-project="' + INSPECTOR.project.slug + '"]')
+    .closest(".project-window")
+    .querySelector(".window-art");
+  poster.src = art.src;
+  poster.alt = art.alt;
+  poster.hidden = false;
+  modelHint.textContent = "Loading 3D model…";
+  import("./sculptures.js").catch(() => {
+    modelHint.textContent =
+      "Model unavailable. Choose a component to read its details.";
+  });
+}
+
 function openInspector(id = null) {
+  INSPECTOR.records = [];
+  loadModel();
   globalThis.JOURNEY.suspendReader();
   INSPECTOR.active = true;
   INSPECTOR.yaw = -0.2;
   INSPECTOR.pitch = 0.36;
   INSPECTOR.zoom = 1;
-  INSPECTOR.down = null;
+  touches.clear();
   INSPECTOR.dragging = false;
   document.getElementById("inside").classList.add("inspection-open");
   document.getElementById("inspector").hidden = false;
@@ -268,7 +290,7 @@ function openInspector(id = null) {
 }
 function closeInspector() {
   INSPECTOR.active = false;
-  INSPECTOR.down = null;
+  touches.clear();
   INSPECTOR.dragging = false;
   document.getElementById("inspector").hidden = true;
   document.getElementById("inside").classList.remove("inspection-open");
@@ -337,6 +359,10 @@ function renderInspector(time) {
     rect,
     time,
   );
+  if (!poster.hidden) {
+    poster.hidden = true;
+    modelHint.textContent = controlsHint;
+  }
   drawComponentMarkers(INSPECTOR.records, context);
   canvas.dataset.rotation =
     INSPECTOR.yaw.toFixed(3) + "," + INSPECTOR.pitch.toFixed(3);
@@ -388,18 +414,36 @@ const inspectCanvas = document.getElementById("inspect-canvas");
 inspectCanvas.addEventListener("pointerdown", (event) => {
   if (event.button !== 0) return;
   inspectCanvas.setPointerCapture(event.pointerId);
-  INSPECTOR.down = {
+  touches.set(event.pointerId, {
     x: event.clientX,
     y: event.clientY,
     startX: event.clientX,
     startY: event.clientY,
-    moved: false,
-  };
+    moved: touches.size > 0,
+  });
+  if (touches.size > 1) {
+    for (const point of touches.values()) point.moved = true;
+  }
   INSPECTOR.dragging = true;
   document.getElementById("inspector").classList.add("is-dragging");
 });
 inspectCanvas.addEventListener("pointermove", (event) => {
-  const pointer = INSPECTOR.down;
+  const pointer = touches.get(event.pointerId);
+  if (touches.size > 1) {
+    if (!pointer) return;
+    const [a, b] = touches.values();
+    const before = Math.hypot(a.x - b.x, a.y - b.y);
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    const after = Math.hypot(a.x - b.x, a.y - b.y);
+    if (before > 4 && after > 4) {
+      INSPECTOR.zoom = Math.max(
+        0.55,
+        Math.min(2.4, (INSPECTOR.zoom * after) / before),
+      );
+    }
+    return;
+  }
   if (pointer) {
     INSPECTOR.yaw += (event.clientX - pointer.x) * 0.008;
     INSPECTOR.pitch = Math.max(
@@ -426,11 +470,13 @@ inspectCanvas.addEventListener("pointermove", (event) => {
   }
 });
 function endPointer(event) {
-  const pointer = INSPECTOR.down;
-  INSPECTOR.down = null;
+  const pointer = touches.get(event.pointerId);
+  if (!pointer) return;
+  touches.delete(event.pointerId);
+  if (touches.size) return;
   INSPECTOR.dragging = false;
   document.getElementById("inspector").classList.remove("is-dragging");
-  if (event.type !== "pointercancel" && pointer && !pointer.moved) {
+  if (event.type === "pointerup" && !pointer.moved) {
     const rect = inspectCanvas.getBoundingClientRect(),
       hit = hitComponent(event.clientX - rect.left, event.clientY - rect.top);
     if (hit) selectComponent(hit.id);
@@ -438,18 +484,24 @@ function endPointer(event) {
 }
 inspectCanvas.addEventListener("pointerup", endPointer);
 inspectCanvas.addEventListener("pointercancel", endPointer);
+inspectCanvas.addEventListener("lostpointercapture", endPointer);
 inspectCanvas.addEventListener(
   "wheel",
   (event) => {
+    if (!event.shiftKey || event.ctrlKey || event.metaKey) return;
     event.preventDefault();
     INSPECTOR.zoom = Math.max(
       0.55,
-      Math.min(2.4, INSPECTOR.zoom * Math.exp(-event.deltaY * 0.001)),
+      Math.min(
+        2.4,
+        INSPECTOR.zoom * Math.exp(-(event.deltaY || event.deltaX) * 0.001),
+      ),
     );
   },
   { passive: false },
 );
 inspectCanvas.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   const move = {
     ArrowLeft: [-0.1, 0],
     ArrowRight: [0.1, 0],

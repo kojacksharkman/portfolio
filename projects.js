@@ -4,7 +4,7 @@ globalThis.PORTFOLIO_PROJECTS = [
     slug: "geodispatch",
     technicalRole: "DevOps & Observability Engineer",
     name: "GeoDispatch",
-    role: "I helped the team spot problems with the app and recover its data.",
+    role: "As the team’s DevOps and observability engineer, I needed to make failures easy to trace and the database safe to restore.",
     overview:
       "GeoDispatch is an app for emergency teams. It maps disaster alerts and uses AI to suggest where help is needed first.",
     context:
@@ -42,15 +42,16 @@ globalThis.PORTFOLIO_PROJECTS = [
       },
     ],
     contributions: [
-      "Built performance charts and alerts for the app and its computers.",
-      "Made error records searchable in one place.",
-      "Automated backups and built a way to restore saved data.",
-      "Checked that services were ready and connected them to a secure web address.",
+      "Connected Prometheus to the app, servers and database. Grafana dashboards and alerts help the team spot slowdowns.",
+      "Centralized logs with Filebeat, Logstash, Elasticsearch and Kibana so the team can trace one error across services.",
+      "Scheduled PostgreSQL backups and automated restores. A SQL query counts the tables after a restore.",
+      "Added health and readiness checks in Docker Compose and set up HTTPS routing through Nginx.",
+      "Wrote Python checks and used GitHub Actions to test the services together on code changes.",
     ],
     technologies: [
       [
         "Tools I used",
-        "Docker, Docker Compose, Prometheus, Grafana, Node Exporter, PostgreSQL Exporter, Filebeat, Logstash, Elasticsearch, Kibana, Nginx, TLS, PostgreSQL recovery, Bash, Python, Makefile, Git, GitHub Actions, Go health endpoints",
+        "Docker, Docker Compose, Prometheus, Grafana, Node Exporter, PostgreSQL Exporter, Filebeat, Logstash, Elasticsearch, Kibana, Nginx, TLS, PostgreSQL recovery, Bash, Python, SQL, Makefile, Git, GitHub Actions, Go health endpoints",
       ],
       [
         "Other tools used by the team",
@@ -84,7 +85,7 @@ globalThis.PORTFOLIO_PROJECTS = [
     overview:
       "Webserv is a web server. When you click a link, it finds the page and sends it to your browser.",
     context:
-      "Three of us built it from scratch at 1337. It can serve several visitors at once, even when one has a slow connection.",
+      "Three of us built Webserv at 1337 (42 Network). Non-blocking sockets let the server handle other visitors while it waits for a slow connection.",
     chapters: [
       {
         title: "Opening a link",
@@ -113,7 +114,7 @@ globalThis.PORTFOLIO_PROJECTS = [
       },
     ],
     contributions: [
-      "Read requests that arrived in one piece or several parts.",
+      "Built a parser that reads incoming bytes in stages, including bodies sent in chunks or with a fixed length.",
       "Checked for mistakes and rejected files over the size limit.",
       "Prepared replies for file requests, deletions and errors, including a default error page.",
     ],
@@ -135,7 +136,7 @@ globalThis.PORTFOLIO_PROJECTS = [
     overview:
       "ft_irc is a chat server for group and private conversations. Its built-in bot can suggest a song, film, show or book.",
     context:
-      "It works with existing chat apps. Ask for a comedy in a group chat and the whole group sees the suggestion. Ask privately and only you see the reply.",
+      "Three of us built this server at 1337 (42 Network). Ask for a comedy in a group chat and the whole group sees the suggestion. Ask privately and only you see the reply.",
     chapters: [
       {
         title: "Asking the bot",
@@ -167,7 +168,7 @@ globalThis.PORTFOLIO_PROJECTS = [
       "Built the bot and connected it to the chat server.",
       "Added commands for help, the time and recommendations.",
       "Organized songs, films, shows and books by genre.",
-      "Sent each reply back to the right group or person.",
+      "Used IRC’s PRIVMSG command to send replies to the right channel or person.",
     ],
     technologies: [
       [
@@ -199,7 +200,7 @@ globalThis.PORTFOLIO_PROJECTS = [
     overview:
       "Inception is a way to host a WordPress website. It keeps posts and photos safe when the software changes.",
     context:
-      "I set up the whole website myself. Each part runs in its own space, called a container, so I can manage it separately.",
+      "I built Inception as a solo project at 1337 (42 Network). Each part runs in its own space, called a container, so I can manage it separately.",
     chapters: [
       {
         title: "Opening the site",
@@ -230,7 +231,7 @@ globalThis.PORTFOLIO_PROJECTS = [
     contributions: [
       "Set up the website, database and management tools from scratch.",
       "Connected them through a private network.",
-      "Kept uploaded files and database records separate from the software.",
+      "Stored WordPress files and MariaDB records in persistent volumes so replacing containers keeps posts and uploads intact.",
       "Automated how the different parts start and stop.",
     ],
     technologies: [

@@ -235,6 +235,38 @@ const markup = await readFile(
   new URL("../index.html", import.meta.url),
   "utf8",
 );
+// Sharing and accessibility metadata must also work in the static HTML.
+const person = JSON.parse(
+  markup.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
+);
+assert.equal(person["@type"], "Person");
+assert.ok(
+  markup.includes('property="og:url"') && person.url.startsWith("https://"),
+);
+const share = markup.match(/property="og:image"\s+content="([^"]+)"/)[1];
+assert.equal(new URL(share).origin, new URL(person.url).origin);
+assert.equal(
+  markup.match(/name="twitter:image"\s+content="([^"]+)"/)[1],
+  share,
+);
+const preview = await readFile(
+  new URL(".." + new URL(share).pathname, import.meta.url),
+);
+assert.equal(preview.readUInt32BE(16), 1200);
+assert.equal(preview.readUInt32BE(20), 675);
+const cv = markup.match(/href="([^"]+\.pdf)"\s+download/)[1];
+assert.equal(
+  (await readFile(new URL("../" + cv, import.meta.url))).toString(
+    "ascii",
+    0,
+    5,
+  ),
+  "%PDF-",
+);
+assert.doesNotMatch(markup, /<script[^>]*src="[^"]*sculptures\.js"/);
+const images = [...markup.matchAll(/<img\s+class="window-art"[^>]*>/g)];
+assert.equal(images.length, PORTFOLIO_PROJECTS.length);
+for (const [tag] of images) assert.match(tag, /alt="[^"]+\S"/);
 const previews = [
   ...markup.matchAll(/<p class="project-description">([^<]+)<\/p>/g),
 ].map((m) => m[1].trim().replace(/\s+/g, " "));
@@ -268,6 +300,46 @@ for (const {
     assert.ok(svg.includes("<svg") && !svg.includes("undefined"), item.id);
   }
 }
+
+// Every destination, including the first component on a return jump and
+// the project summary, needs a distinct drawing and a continuous landing.
+const shapes = new Set();
+for (const { slug } of PORTFOLIO_PROJECTS) {
+  const material = FLIGHT.componentMaterials[slug];
+  assert.ok(material, slug);
+  for (const { id } of [...PORTFOLIO_COMPONENTS[slug], { id: slug }]) {
+    const [bearing, lines, trace] = FLIGHT.componentScores[id];
+    const points = [];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      for (let j = 0; j < lines; j++) {
+        const point = trace(t, j, 0.5);
+        assert.ok(point.every(Number.isFinite), id);
+        points.push(point);
+      }
+    }
+    const shape = JSON.stringify(points);
+    assert.ok(!shapes.has(shape), id);
+    shapes.add(shape);
+    for (const wide of [true, false]) {
+      const frame = (t) => pose(t, bearing, wide, material);
+      assert.deepEqual(frame(0).from, frame(1).to);
+      for (let i = 0; i <= 100; i++) {
+        const { from, to } = frame(i / 100);
+        assert.ok(from.alpha + to.alpha >= 1 - 1e-8, id);
+        for (const object of [from, to]) {
+          assert.ok(Object.values(object).every(Number.isFinite), id);
+          assert.ok(
+            object.x > 0 && object.x < 1 && object.y > 0 && object.y < 1,
+            id,
+          );
+        }
+      }
+    }
+  }
+}
+console.log(
+  shapes.size + " distinct component and summary transitions verified.",
+);
 
 const { createSystem } = await import("../system-models.js");
 for (const { slug } of PORTFOLIO_PROJECTS) {

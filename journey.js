@@ -35,21 +35,10 @@
         Math.abs(data.deltaX) > Math.abs(data.deltaY) ? "deltaX" : "deltaY";
       const delta = data[axis];
       if (!delta) return true;
-      // Keep a fast trackpad fling from queuing several unseen sections.
       // Drop any remaining momentum as soon as the user reverses.
       if (Math.sign(delta) * (page.targetScroll - cameraPage) < -1) {
         page.scrollTo(cameraPage, { immediate: true });
       }
-      const pending = page.targetScroll - cameraPage;
-      const room = sectionHeight - Math.sign(delta) * pending;
-      if (room <= 0) {
-        // Lenis passes zero deltas to the browser, which would bypass the limit.
-        if (data.event.cancelable) data.event.preventDefault();
-        return false;
-      }
-      const scale = Math.min(1, room / Math.abs(delta));
-      data.deltaX *= scale;
-      data.deltaY *= scale;
       return true;
     },
     prevent: (node) => !!node.closest?.("#inside,[data-lenis-prevent]"),

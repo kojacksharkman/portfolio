@@ -24,6 +24,7 @@ for (const name of [
   "handoff.js",
   "signals.js",
   "favicon.svg",
+  "robots.txt",
 ]) {
   await copyFile(path.join(root, name), path.join(output, name));
 }

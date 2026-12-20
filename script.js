@@ -127,6 +127,11 @@ function drawStrip(position, opacity = 1) {
       if (!visible) return;
       panel.style.setProperty("--drift", drift);
       if (letters) {
+        // The aperture is reversible and tracks the same position as the type.
+        panel.style.setProperty(
+          "--shutter",
+          still ? 0 : FLIGHT.ramp(Math.abs(index - position), 0.08, 0.86),
+        );
         letters.forEach((glyph, i) => {
           const phase = i / Math.max(1, letters.length - 1);
           const lift = Math.sin(phase * Math.PI * 2 + drift * 2.4) * drift ** 3;
@@ -216,17 +221,29 @@ function loadProject(project, stage) {
       element("p", item[field], section);
     }
     element("p", item.scope, section).className = "part-scope";
-    return { section, image, mobile, caption: number + " / " + item.name };
+    return { section, image, mobile, id: item.id, number, caption: item.name };
   });
-  const overview = element("div", "", content);
+  const overview = element("article", "", notes);
   overview.id = "summary";
   overview.tabIndex = -1;
+  // The project illustration is the final stop on the same stage.
+  const mobile = element("div", "", overview);
+  mobile.className = "mobile-plate";
+  const thumbnail = stage.card.querySelector(".window-art").cloneNode();
+  thumbnail.className = "part-art";
+  mobile.append(thumbnail);
+  const artwork = thumbnail.cloneNode();
+  plate.append(artwork);
   const summary = element("div", "", overview);
-  const artwork = element("img", "", overview);
-  artwork.src = stage.card.querySelector(".window-art").src;
-  artwork.alt = "";
-  element("p", project.name + " / SUMMARY", summary).className =
-    "chapter-label";
+  overview.setAttribute("aria-label", project.name);
+  overview.setAttribute("aria-description", artwork.alt);
+  const caseStudy = project.slug === "geodispatch";
+  $("#skip").textContent = caseStudy ? "Case study ↘" : "Summary ↘";
+  element(
+    "p",
+    project.name + (caseStudy ? " / CASE STUDY" : " / SUMMARY"),
+    summary,
+  ).className = "chapter-label";
   element("h2", project.name, summary);
   element("p", project.overview, summary);
   element("p", project.context, summary);
@@ -235,6 +252,8 @@ function loadProject(project, stage) {
   const list = document.createElement("ul");
   project.contributions.forEach((text) => element("li", text, list));
   summary.append(list);
+  const sourceLink = stage.card.querySelector(".source-link");
+  if (sourceLink) summary.append(sourceLink.cloneNode(true));
   const technical = document.createElement("details");
   element("summary", "Technical details and tools", technical);
   const technologies = element("dl", "", technical);
@@ -261,17 +280,20 @@ function loadProject(project, stage) {
     ).className = "flow";
   }
   summary.append(technical);
-  renderParts = FLIGHT.createHandoff(
-    plate,
-    readerSteps.slice(),
-    project.slug,
-    signalMap.atlas,
-  );
   readerSteps.push({
     section: overview,
     image: artwork,
+    id: project.slug,
+    mobile,
+    number: "↗",
     caption: project.name,
   });
+  renderParts = FLIGHT.createHandoff(
+    plate,
+    readerSteps,
+    project.slug,
+    signalMap.atlas,
+  );
   chapterPicker.build(project, componentData(), artwork.src);
   sizes.observe(walk);
   sizes.observe($("#bar"));
@@ -413,6 +435,16 @@ function endFlight(arrived = true) {
   }
 }
 skipReturn.onclick = () => endFlight();
+// A fresh gesture always hands navigation back to the visitor.
+for (const type of ["wheel", "touchstart"]) {
+  addEventListener(
+    type,
+    (event) => {
+      if (flight && !skipReturn.contains(event.target)) endFlight();
+    },
+    { capture: true, passive: true },
+  );
+}
 addEventListener("popstate", () => endFlight(false));
 calm.addEventListener("change", () => endFlight());
 addEventListener(
@@ -739,6 +771,7 @@ function finishTransfer(focus = false) {
   overlay?.plate.remove();
   inside.classList.remove("transferring", "floating-transfer");
   inside.style.removeProperty("--notes-alpha");
+  inside.style.removeProperty("--plate-shift");
   updateReader(to);
   if (focus) focusChapter(to);
 }
@@ -751,7 +784,11 @@ function advanceTransfer(now) {
     finishTransfer(true);
     return null;
   }
-  const alpha = 1 - FLIGHT.ramp(t, 0.12, 0.42) + FLIGHT.ramp(t, 0.58, 0.91);
+  // Clear the copy before the stage crosses its gutter. The two clocks
+  // mirror one another so the caption never sweeps over the next paragraph.
+  const edge = Math.min(t, 1 - t);
+  const alpha = 1 - FLIGHT.ramp(edge, 0.04, 0.27);
+  inside.style.setProperty("--plate-shift", FLIGHT.ramp(edge, 0.21, 0.49));
   inside.style.setProperty("--notes-alpha", alpha);
   if (t >= 0.5 && !move.switched) {
     JOURNEY.scrollReader(stops[move.to], { immediate: true, force: true });
@@ -814,7 +851,7 @@ const chapterPicker = (() => {
       description: part.what,
     }));
     entries.push({
-      name: "Project summary",
+      name: project.slug === "geodispatch" ? "Case study" : "Project summary",
       src: artwork,
       description: project.overview,
     });
@@ -849,12 +886,11 @@ const chapterPicker = (() => {
     const name = list.children[i].getAttribute("aria-label");
     $("#step-title").textContent = summary ? name : number(i) + "  /  " + name;
     $("#step-short").textContent = summary
-      ? "Summary"
+      ? name === "Case study"
+        ? name
+        : "Summary"
       : i + 1 + " of " + (list.children.length - 1);
-    trigger.setAttribute(
-      "aria-label",
-      "Choose a component. Current selection, " + name,
-    );
+    trigger.setAttribute("aria-label", name + ". Choose a component");
     for (const row of list.children)
       row.setAttribute("aria-selected", String(row === list.children[i]));
   }
@@ -1014,11 +1050,11 @@ addEventListener("keydown", (event) => {
     }
     const controls = [
         ...inside.querySelectorAll(
-          "#back, #bar button:enabled, #summary summary",
+          "#back, #bar button:enabled, #summary summary, #summary a",
         ),
       ].filter(
         (node) =>
-          (node.tagName !== "SUMMARY" || lastChapter === stops.length - 1) &&
+          (!node.closest("#summary") || lastChapter === stops.length - 1) &&
           !node.closest("[hidden]") &&
           node.getClientRects().length &&
           getComputedStyle(node).visibility !== "hidden",
