@@ -29,6 +29,27 @@ for (const name of [
 ]) {
   await copyFile(path.join(root, name), path.join(output, name));
 }
+await mkdir(path.join(output, "inbox"), { recursive: true });
+for (const name of ["index.html", "style.css"]) {
+  await copyFile(
+    path.join(root, "inbox", name),
+    path.join(output, "inbox", name),
+  );
+}
+await build({
+  root,
+  configFile: false,
+  publicDir: false,
+  build: {
+    outDir: path.join(output, "inbox"),
+    emptyOutDir: false,
+    lib: {
+      entry: path.join(root, "inbox/app.js"),
+      formats: ["es"],
+      fileName: () => "app.js",
+    },
+  },
+});
 await cp(path.join(root, "assets"), path.join(output, "assets"), {
   recursive: true,
 });

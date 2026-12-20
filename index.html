@@ -462,19 +462,10 @@
           </svg>
         </button>
       </header>
-      <form
-        id="message-form"
-        method="post"
-        action="https://formsubmit.co/ajax/houssamidrissi.leet@gmail.com"
-      >
-        <input
-          type="hidden"
-          name="_subject"
-          value="New message from Houssam’s portfolio"
-        />
+      <form id="message-form" method="post" action="/api/messages">
         <input
           type="text"
-          name="_honey"
+          name="website"
           tabindex="-1"
           autocomplete="off"
           hidden
@@ -512,9 +503,10 @@
             required
           ></textarea>
         </label>
+        <div id="verification"></div>
         <div class="message-actions">
-          <small>Sent to Houssam via FormSubmit</small>
-          <button type="submit">
+          <small>Private message to Houssam</small>
+          <button type="submit" disabled>
             Send message <span aria-hidden="true">↗</span>
           </button>
         </div>

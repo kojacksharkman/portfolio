@@ -1,6 +1,6 @@
 # Houssam’s multiverse portfolio
 
-A static HTML, CSS and JavaScript portfolio adapted from the original `Desktop/houssam-portfolio` files. It includes GeoDispatch, Webserv, ft_irc and Inception, Houssam’s biography, and confirmed email, GitHub and LinkedIn links.
+An HTML, CSS and JavaScript portfolio adapted from the original `Desktop/houssam-portfolio` files. It includes GeoDispatch, Webserv, ft_irc and Inception, Houssam’s biography, and confirmed email, GitHub and LinkedIn links.
 
 ## Develop
 
@@ -11,13 +11,11 @@ npm ci
 npm run dev -- --host 0.0.0.0
 ```
 
-The local URL is normally `http://localhost:5173/`. Use the existing server if one is already running. No environment variables, backend or API keys are required.
+The local URL is normally `http://localhost:5173/`. Use the existing server if one is already running. The public portfolio runs locally without credentials. The private inbox requires the services below.
 
-## Contact messages
+## Private inbox
 
-**Contact → Write a message** sends the visitor’s name, reply email and message to `houssamidrissi.leet@gmail.com` through [FormSubmit](https://formsubmit.co/). Its reply-to field lets you respond from Gmail. The form includes a hidden spam trap. If the service does not confirm acceptance, the draft remains in the form and visitors can open a prefilled email.
-
-After deployment, submit a test message from the public site and click **Activate Form** in the confirmation email from FormSubmit. Check Spam if needed. Submit a second test and confirm receipt before sharing the form. No Vercel environment variables are needed. If the recipient changes, update the form action and direct contact link together and repeat activation.
+[Setup and verification](supabase/SETUP.md) covers Google sign-in, Supabase, Vercel and Turnstile. Visitors use **Contact → Write a message**. The server verifies the request, applies a shared database quota and stores the message. Only the designated owner can access the inbox at `/inbox/` through the app. The email link remains available independently. The inbox bundle loads only on its own page.
 
 ## Verify and build
 
@@ -40,7 +38,7 @@ Archivo and its license are served locally. The share card, canonical URL and Pe
 
 - `index.html`: semantic sections, contact links and project dialog shell.
 - `style.css`: shared responsive visual style.
-- `contact.js` handles the message dialog, validation, submission and email fallback.
+- `contact.js` handles the message dialog, Turnstile and submission to the private inbox.
 - `projects.js`: project chapters, contribution boundaries and flow labels.
 - `components.js`: what each component is, how it works, why it is used and personal/team context.
 - `signals.js` draws a map of the four projects on Home. Hover or focus a link to see the wave of characters form its project number. Drag the flying guide to a project or follow a named link. Tapping the source sends a pulse down each branch.

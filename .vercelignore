@@ -6,3 +6,6 @@ dist/
 output/
 
 vendor/
+.env
+.env.*
+supabase/

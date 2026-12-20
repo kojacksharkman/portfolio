@@ -1,4 +1,3 @@
-// Keep the email link available even if the browser can't open a modal.
 (() => {
   const dialog = document.getElementById("message-dialog");
   if (!dialog.showModal) return;
@@ -9,86 +8,134 @@
   const fallback = document.getElementById("message-fallback");
   const email = document.querySelector(".contact-email").href;
   const fields = [...form.querySelectorAll("[required]")];
+  let widget,
+    token,
+    pending = false,
+    loading = false;
 
+  function unavailable(message) {
+    status.textContent = message;
+    fallback.href = email;
+    fallback.hidden = false;
+  }
+  async function verify() {
+    if (loading || pending || widget != null || form.hidden) return;
+    loading = true;
+    status.textContent = "Preparing verification…";
+    try {
+      const response = await fetch(form.action, {
+        signal: AbortSignal.timeout(8000),
+      });
+      const { sitekey } = await response.json();
+      if (!response.ok || !sitekey) throw new Error();
+      if (!window.turnstile)
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src =
+            "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.append(script);
+        });
+      status.textContent = "";
+      if (!dialog.open) return;
+      widget = window.turnstile.render("#verification", {
+        sitekey,
+        action: "portfolio_contact",
+        theme: "dark",
+        size: form.clientWidth < 300 ? "compact" : "flexible",
+        callback(value) {
+          token = value;
+          send.disabled = false;
+        },
+        "expired-callback"() {
+          token = null;
+          send.disabled = true;
+        },
+        "error-callback"() {
+          token = null;
+          send.disabled = true;
+          unavailable("Verification failed. Try again or email me directly.");
+        },
+      });
+    } catch {
+      unavailable("The inbox is offline. You can email me directly.");
+    } finally {
+      loading = false;
+    }
+  }
+  fallback.onclick = () => {
+    const data = new FormData(form);
+    const body = [
+      data.get("message"),
+      data.get("name"),
+      data.get("email"),
+    ].join("\n");
+    fallback.href =
+      email + "?subject=Portfolio%20message&body=" + encodeURIComponent(body);
+  };
   open.hidden = false;
-  open.addEventListener("click", () => {
+  open.onclick = () => {
     JOURNEY.pausePage();
     dialog.showModal();
     dialog.scrollTop = 0;
-  });
+    verify();
+  };
   document.getElementById("message-close").onclick = () => dialog.close();
-  dialog.addEventListener("close", () => {
+  dialog.onclose = () => {
     JOURNEY.resumePage();
     open.focus({ preventScroll: true });
-    if (form.hidden) {
+    if (widget != null) window.turnstile.remove(widget);
+    widget = token = null;
+    send.disabled = true;
+    if (!pending) {
       form.hidden = false;
       status.textContent = "";
+      fallback.hidden = true;
     }
-  });
-
-  function updateDraft() {
-    const data = new FormData(form);
-    const subject = encodeURIComponent(
-      "Portfolio message from " + data.get("name"),
-    );
-    const body = encodeURIComponent(
-      data.get("message") +
-        "\n\n" +
-        data.get("name") +
-        "\n" +
-        data.get("email"),
-    );
-    fallback.href = email + "?subject=" + subject + "&body=" + body;
-  }
-
-  form.addEventListener("input", (event) => {
-    event.target.setCustomValidity("");
-    if (!fallback.hidden) updateDraft();
-  });
-  form.addEventListener("submit", async (event) => {
+  };
+  form.oninput = (event) => event.target.setCustomValidity("");
+  form.onsubmit = async (event) => {
     event.preventDefault();
-    if (send.disabled || form.elements._honey.value) return;
+    if (pending || !token || form.elements.website.value) return;
+    const body = { token };
     for (const field of fields) {
-      field.value = field.value.trim();
-      if (!field.value) field.setCustomValidity("Please fill in this field.");
+      body[field.name] = field.value.trim();
+      if (!body[field.name])
+        field.setCustomValidity("Please fill in this field.");
     }
     if (!form.reportValidity()) return;
-    const body = new FormData(form);
-    send.disabled = true;
+    pending = send.disabled = true;
     fields.forEach((field) => (field.readOnly = true));
     status.textContent = "Sending…";
     fallback.hidden = true;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const response = await fetch(form.action, {
         method: "POST",
-        headers: { Accept: "application/json" },
-        body,
-        signal: controller.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(15000),
       });
-      const result = await response.json();
-      if (
-        !response.ok ||
-        ![true, "true"].includes(result.success) ||
-        /activat(?:e|ion)/i.test(result.message ?? "")
-      )
-        throw new Error("Submission not accepted");
+      if (response.status === 429) {
+        unavailable("Too many messages. Please wait 15 minutes.");
+        return;
+      }
+      if (response.status !== 201 || (await response.json()).saved !== true)
+        throw new Error();
       form.reset();
-      fallback.removeAttribute("href");
       form.hidden = true;
-      status.textContent = "Message sent. Thanks for getting in touch!";
+      status.textContent = "Message received. Thanks for getting in touch!";
       if (dialog.open) document.getElementById("message-close").focus();
     } catch {
-      status.textContent =
-        "We couldn’t confirm delivery. Your message is still here.";
-      updateDraft();
-      fallback.hidden = false;
-      if (dialog.open) fallback.scrollIntoView({ block: "nearest" });
+      unavailable("Delivery couldn’t be confirmed. Your draft is still here.");
     } finally {
-      clearTimeout(timer);
+      pending = false;
       fields.forEach((field) => (field.readOnly = false));
-      send.disabled = false;
+      token = null;
+      if (widget != null && !form.hidden) window.turnstile.reset(widget);
+      else if (dialog.open) verify();
+      if (dialog.open && !fallback.hidden)
+        fallback.scrollIntoView({ block: "nearest" });
     }
-  });
+  };
 })();

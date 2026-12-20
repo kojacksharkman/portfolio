@@ -1,0 +1,165 @@
+@font-face {
+  font-family: Archivo;
+  src: url(/assets/archivo-latin.woff2);
+  font-weight: 300 800;
+  font-stretch: 62% 125%;
+}
+* {
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+::-webkit-scrollbar {
+  display: none;
+}
+body {
+  color-scheme: dark;
+  margin: 0;
+  background: #0b0b0b;
+  color: #f1f0ed;
+  font:
+    400 1rem/1.5 Archivo,
+    system-ui,
+    sans-serif;
+}
+[hidden] {
+  display: none !important;
+}
+header,
+nav,
+.toolbar,
+summary,
+.actions,
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header {
+  border-bottom: 1px solid #333;
+  padding: 1rem 5vw;
+  justify-content: space-between;
+}
+header span,
+.title {
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+main {
+  max-width: 940px;
+  margin: clamp(3rem, 10vh, 8rem) auto;
+  padding: 0 5vw 5rem;
+}
+h1 {
+  font-size: clamp(2.4rem, 8vw, 5rem);
+  letter-spacing: -0.065em;
+  line-height: 1;
+  font-stretch: 118%;
+  margin: 1rem 0 2rem;
+}
+a,
+button,
+input {
+  color: inherit;
+  font: inherit;
+}
+a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-underline-offset: 4px;
+}
+button,
+input,
+.actions a {
+  padding: 0.6rem 1rem;
+  border: 1px solid #484848;
+  border-radius: 24px;
+  background: #181818;
+  min-height: 44px;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:hover,
+button[aria-pressed="true"],
+#login,
+.actions a {
+  color: #111;
+  background: #ecebe8;
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.5;
+}
+.toolbar {
+  margin: 1rem 0 2rem;
+}
+input {
+  flex: 1;
+  min-width: 0;
+}
+#status,
+time,
+.sender {
+  color: #c2c1bd;
+}
+details {
+  border-top: 1px solid #444;
+  padding: 1.1rem 0;
+  overflow-wrap: anywhere;
+}
+summary {
+  list-style: none;
+  min-height: 44px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary strong {
+  flex: 1;
+}
+summary::after {
+  content: "+";
+  font-size: 1.4rem;
+}
+details[open] summary::after {
+  content: "−";
+}
+.unread summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #fff9;
+}
+details p {
+  white-space: pre-wrap;
+  line-height: 1.7;
+}
+.actions {
+  gap: 8px;
+}
+:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  header span {
+    display: none;
+  }
+  nav {
+    gap: 6px;
+  }
+  button,
+  .actions a {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.9rem;
+  }
+  time {
+    font-size: 0.84rem;
+  }
+}

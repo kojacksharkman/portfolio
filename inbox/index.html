@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Signal inbox · Houssam</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/inbox/style.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/">← Portfolio</a><span>HOUSSAM</span
+      ><button id="logout" hidden>Sign out</button>
+    </header>
+    <main>
+      <div class="title">
+        <svg width="68" height="44" viewBox="0 0 68 44" aria-hidden="true">
+          <path
+            d="M0 22h14l5-9 7 20L34 2l8 40 7-31 5 11h14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+        </svg>
+        Private
+      </div>
+      <h1>Signal inbox</h1>
+      <p id="status" role="status">Checking access…</p>
+      <button id="login" hidden>Continue with Google ↗</button>
+      <section id="mail" hidden>
+        <nav aria-label="Message filters">
+          <button data-filter="inbox" aria-pressed="true">Inbox</button>
+          <button data-filter="unread">Unread</button>
+          <button data-filter="starred">Starred</button>
+          <button data-filter="archive">Archive</button>
+        </nav>
+        <div class="toolbar">
+          <input
+            aria-label="Search messages"
+            type="search"
+            placeholder="Search messages"
+          /><button id="refresh">Refresh</button>
+        </div>
+        <div id="list"></div>
+      </section>
+    </main>
+    <script type="module" src="/inbox/app.js"></script>
+  </body>
+</html>
