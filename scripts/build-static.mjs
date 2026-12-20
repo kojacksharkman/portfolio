@@ -13,6 +13,7 @@ for (const name of [
   "index.html",
   "style.css",
   "script.js",
+  "contact.js",
   "projects.js",
   "components.js",
   "component-art.js",

@@ -18,6 +18,28 @@
     return current + Math.max(-limit, Math.min(limit, step));
   }
 
+  // A short, deliberate swipe from a settled panel should advance it. Use
+  // the actual landing for long flings and gestures starting between panels.
+  function touchLanding(start, end, spacing, speed, last) {
+    const origin = Math.round(start / spacing);
+    const delta = end - start;
+    const direction = Math.sign(delta);
+    const projected = Math.max(0, direction * speed);
+    const threshold = Math.max(
+      42,
+      Math.min(122, spacing * 0.23) - projected * 60,
+    );
+    let index = Math.round(end / spacing);
+    if (
+      Math.abs(start - origin * spacing) < spacing * 0.1 &&
+      index === origin &&
+      Math.abs(delta) >= threshold &&
+      speed * direction >= -0.18
+    )
+      index += direction;
+    return clamp(index, last);
+  }
+
   function panel(index, current, reduced = false) {
     const offset = index - current;
     const distance = Math.abs(offset);
@@ -58,7 +80,14 @@
     return p;
   }
 
-  globalThis.FLIGHT = { position, followPage, panel, interpolate, routeSignal };
+  globalThis.FLIGHT = {
+    position,
+    followPage,
+    touchLanding,
+    panel,
+    interpolate,
+    routeSignal,
+  };
 })();
 
 // Shared perspective field; only camera direction and depth change, never random seeds.

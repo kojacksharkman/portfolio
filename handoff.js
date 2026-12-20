@@ -480,7 +480,7 @@
       canvas.hidden = false;
       const w = host.clientWidth,
         h = host.clientHeight;
-      const ratio = Math.min(devicePixelRatio, 1.65);
+      const ratio = Math.min(devicePixelRatio, compact.matches ? 1.4 : 1.65);
       const width = Math.round(w * ratio),
         height = Math.round(h * ratio);
       if (canvas.width !== width || canvas.height !== height) {
@@ -519,7 +519,7 @@
       const src = sample(a),
         dest = sample(b);
       if (!src.length || !dest.length) return;
-      const count = light ? 152 : 284;
+      const count = light || compact.matches ? 152 : 284;
       const pts = [p.from, p.to].map((point, k) => {
         const image = k ? b : a;
         const aspect = image.naturalWidth / image.naturalHeight;
@@ -602,7 +602,19 @@
       const host = phone ? b.mobile : plate;
       // A tall article may push the next illustration below the viewport.
       // Keep the reveal in the portion of its travel that can actually be seen.
-      const t = phone ? ramp(progress, 0.18, 0.94) : progress;
+      let t = progress;
+      if (phone && moving) {
+        const top = document
+          .getElementById("bar")
+          .getBoundingClientRect().bottom;
+        const bottom = document
+          .getElementById("inside")
+          .getBoundingClientRect().bottom;
+        const reveal =
+          (bottom - host.getBoundingClientRect().top) /
+          Math.max(1, bottom - top);
+        t = ramp(reveal, 0.08, 0.79);
+      }
       const score = scores[b.id] ?? scores[kind] ?? scores.input;
       const wide = phone && host.clientWidth > host.clientHeight * 1.55;
       const p = pose(t, score[0], wide, material);

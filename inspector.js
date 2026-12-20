@@ -253,6 +253,17 @@ const touches = new Map();
 const poster = document.getElementById("inspect-poster");
 const modelHint = document.querySelector(".inspect-hint");
 const controlsHint = modelHint.textContent.trim();
+const mobileInspector = matchMedia("(max-width: 1010px)");
+function updateHint() {
+  document.getElementById("component-copy").tabIndex = mobileInspector.matches
+    ? 0
+    : -1;
+  if (poster.hidden)
+    modelHint.textContent = mobileInspector.matches
+      ? "Drag to rotate · Pinch to zoom · Tap a part"
+      : controlsHint;
+}
+mobileInspector.addEventListener("change", updateHint);
 
 function loadModel() {
   if (globalThis.SCULPTURES) return;
@@ -273,6 +284,7 @@ function loadModel() {
 function openInspector(id = null) {
   INSPECTOR.records = [];
   loadModel();
+  updateHint();
   globalThis.JOURNEY.suspendReader();
   INSPECTOR.active = true;
   INSPECTOR.yaw = -0.2;
@@ -319,14 +331,18 @@ function selectComponent(id) {
   }
   document.getElementById("component-panel").hidden = false;
   document.getElementById("inspector").classList.add("component-selected");
-  document
-    .querySelectorAll("#component-index button")
-    .forEach((button) =>
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.component === id),
-      ),
-    );
+  document.querySelectorAll("#component-index button").forEach((button) => {
+    const selected = button.dataset.component === id;
+    button.setAttribute("aria-pressed", String(selected));
+    if (selected && mobileInspector.matches) {
+      const rail = button.parentElement;
+      rail.scrollTo({
+        left: button.offsetLeft + (button.offsetWidth - rail.clientWidth) / 2,
+        behavior: calm.matches ? "instant" : "smooth",
+      });
+    }
+  });
+  copy.scrollTop = 0;
   document.getElementById("component-panel").scrollTop = 0;
 }
 function closeComponent() {
@@ -343,7 +359,7 @@ function renderInspector(time) {
     context = canvas.getContext("2d"),
     rect = canvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  const ratio = Math.min(devicePixelRatio, 2),
+  const ratio = Math.min(devicePixelRatio, mobileInspector.matches ? 1.65 : 2),
     width = Math.round(rect.width * ratio),
     height = Math.round(rect.height * ratio);
   if (canvas.width !== width || canvas.height !== height) {
@@ -361,7 +377,7 @@ function renderInspector(time) {
   );
   if (!poster.hidden) {
     poster.hidden = true;
-    modelHint.textContent = controlsHint;
+    updateHint();
   }
   drawComponentMarkers(INSPECTOR.records, context);
   canvas.dataset.rotation =
@@ -385,7 +401,9 @@ function hitComponent(x, y) {
 }
 function trapInspectorFocus(event) {
   const candidates = [
-    ...document.querySelectorAll("#back, #inspector button, #inspect-canvas"),
+    ...document.querySelectorAll(
+      '#back, #inspector button, #inspect-canvas, #component-copy[tabindex="0"]',
+    ),
   ].filter((node) => !node.closest("[hidden]") && node.getClientRects().length);
   const first = candidates[0],
     last = candidates.at(-1);
@@ -445,6 +463,17 @@ inspectCanvas.addEventListener("pointermove", (event) => {
     return;
   }
   if (pointer) {
+    // Finger jitter on a tap should neither rotate the model nor dismiss
+    // a selection. Pinching already marks both pointers as moved.
+    if (
+      !pointer.moved &&
+      event.pointerType === "touch" &&
+      Math.hypot(
+        event.clientX - pointer.startX,
+        event.clientY - pointer.startY,
+      ) < 7
+    )
+      return;
     INSPECTOR.yaw += (event.clientX - pointer.x) * 0.008;
     INSPECTOR.pitch = Math.max(
       -1.15,

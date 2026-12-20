@@ -13,6 +13,12 @@ npm run dev -- --host 0.0.0.0
 
 The local URL is normally `http://localhost:5173/`. Use the existing server if one is already running. No environment variables, backend or API keys are required.
 
+## Contact messages
+
+**Contact → Write a message** sends the visitor’s name, reply email and message to `houssamidrissi.leet@gmail.com` through [FormSubmit](https://formsubmit.co/). Its reply-to field lets you respond from Gmail. The form includes a hidden spam trap. If the service does not confirm acceptance, the draft remains in the form and visitors can open a prefilled email.
+
+After deployment, submit a test message from the public site and click **Activate Form** in the confirmation email from FormSubmit. Check Spam if needed. Submit a second test and confirm receipt before sharing the form. No Vercel environment variables are needed. If the recipient changes, update the form action and direct contact link together and repeat activation.
+
 ## Verify and build
 
 ```sh
@@ -24,7 +30,7 @@ npm run preview
 
 `npm test` checks JavaScript syntax and the motion contracts: continuity, bounded transforms, reversible paths, readable copy and reduced motion. Browser interaction, layout and accessibility checks are recorded separately under `docs/deployment-check/`.
 
-The build copies the runtime files and the `assets/` directory into `dist/`: `index.html`, `style.css`, `projects.js`, `components.js`, `component-art.js`, `inspector.js`, `navigation.js`, `journey.js`, `flight.js`, `jumps.js`, `handoff.js`, `signals.js`, `script.js` and `favicon.svg`, plus the portrait, atmospheric textures and four monochrome project illustrations in `assets/` and the locally served Lenis runtime, stylesheet and MIT license in `vendor/`. The pinned npm dependency supplies those vendor files during the build; `npm run dev` prepares them automatically. Publish the **contents of `dist/`** to a static host. Relative asset URLs support hosting under a subdirectory. Navigation uses section hashes; server-side SPA rewrites are unnecessary.
+The build copies the runtime files and the `assets/` directory into `dist/`: `index.html`, `style.css`, `contact.js`, `projects.js`, `components.js`, `component-art.js`, `inspector.js`, `navigation.js`, `journey.js`, `flight.js`, `jumps.js`, `handoff.js`, `signals.js`, `script.js` and `favicon.svg`, plus the portrait, atmospheric textures and four monochrome project illustrations in `assets/` and the locally served Lenis runtime, stylesheet and MIT license in `vendor/`. The pinned npm dependency supplies those vendor files during the build; `npm run dev` prepares them automatically. Publish the **contents of `dist/`** to a static host. Relative asset URLs support hosting under a subdirectory. Navigation uses section hashes; server-side SPA rewrites are unnecessary.
 
 `vercel.json` selects the Other framework preset, runs `npm run build` and serves `dist/`. `.vercelignore` excludes local review artifacts, preserved prototypes and generated output from source uploads. Vercel’s configuration reference: [build command and output directory](https://vercel.com/docs/project-configuration/vercel-json).
 
@@ -34,6 +40,7 @@ Archivo and its license are served locally. The share card, canonical URL and Pe
 
 - `index.html`: semantic sections, contact links and project dialog shell.
 - `style.css`: shared responsive visual style.
+- `contact.js` handles the message dialog, validation, submission and email fallback.
 - `projects.js`: project chapters, contribution boundaries and flow labels.
 - `components.js`: what each component is, how it works, why it is used and personal/team context.
 - `signals.js` draws a map of the four projects on Home. Hover or focus a link to see the wave of characters form its project number. Drag the flying guide to a project or follow a named link. Tapping the source sends a pulse down each branch.
@@ -66,6 +73,6 @@ On larger screens, Home, About, Projects and Contact sit in the four corners wit
 
 [Lenis](https://github.com/darkroomengineering/lenis) smooths wheel and trackpad input on both axes. The native vertical document sets the position along one horizontal strip. Each section has a single scroll stop. Its offset from the viewport determines the panel translation, artwork parallax and letter positions. The canvas paints the light backgrounds along the same edges. The guide and the route use the same curve, with a solid path behind the guide and a dotted path ahead.
 
-Wheel gestures allow free travel and align only when approaching a stop within 9% of its position. On touch screens, vertical swipes use native momentum before aligning to the nearest chapter. A deliberate horizontal drag moves the strip directly. Right and Down advance a chapter, Left and Up return to the previous one. Nearby links follow the strip. For longer jumps, the guide casts a signal toward the selected branch. `jumps.js` samples each local illustration and assembles it from the characters on Home. GeoDispatch uses map contours, Webserv uses packet lanes, ft_irc weaves two conversations and Inception stacks three layers. About resolves into portrait strips, Contact sends a wave and Home gathers a ribbon of type. **Return to origin** from Contact keeps its own flight past the four project illustrations in reverse order. The guide lands on the draggable source on Home and sends a pulse to the projects. Skip, Escape or a new scroll gesture lands immediately. Reduced motion bypasses the flight and switches directly between chapters.
+Wheel gestures allow free travel and align only when approaching a stop within 9% of its position. On touch screens, vertical swipes retain native momentum. Short swipes from a settled chapter use distance and release speed to decide whether to advance. A deliberate horizontal drag moves the strip directly. Project articles scroll freely on touch screens so readers can pause anywhere. Right and Down advance a chapter, Left and Up return to the previous one. Nearby links follow the strip. For longer jumps, the guide casts a signal toward the selected branch. `jumps.js` samples each local illustration and assembles it from the characters on Home. GeoDispatch uses map contours, Webserv uses packet lanes, ft_irc weaves two conversations and Inception stacks three layers. About resolves into portrait strips, Contact sends a wave and Home gathers a ribbon of type. **Return to origin** from Contact keeps its own flight past the four project illustrations in reverse order. The guide lands on the draggable source on Home and sends a pulse to the projects. Skip, Escape or a new scroll gesture lands immediately. Reduced motion bypasses the flight and switches directly between chapters.
 
 Opening a project pauses the main page. The reader keeps ordinary vertical article flow so long explanations and the summary remain accessible. On larger screens the illustrations slide sideways in the display area. Inspecting a model pauses the underlying reader. Wheel zoom requires Shift, and phones support two-finger pinch. Closing each view restores position and focus. Keep the descriptions in `index.html` in sync with the summaries in `projects.js`.

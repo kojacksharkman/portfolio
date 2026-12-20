@@ -361,6 +361,9 @@ globalThis.createSignalMap = (root, shortcuts) => {
     get gaze() {
       return selected || pointer;
     },
+    get dragging() {
+      return drag != null;
+    },
     get origin() {
       return { x: originX, y: originY, size: 1 };
     },
@@ -486,7 +489,10 @@ globalThis.createGuide = (stages) => {
     }
   }
   function draw(now, state, ctx, reader, still, gaze) {
-    let point = atPage(state, still, ctx, 1 - (reader?.mix ?? 0));
+    let point =
+      reader?.mix === 1
+        ? null
+        : atPage(state, still, ctx, 1 - (reader?.mix ?? 0));
     if (reader) {
       const r = track.getBoundingClientRect();
       const progress = reader.depth / (reader.count - 1);
@@ -496,7 +502,7 @@ globalThis.createGuide = (stages) => {
         y: r.top + r.height / 2,
         size: 0.26 + 0.045 * reader.handoff,
       };
-      point = mix(point, target, reader.mix);
+      point = point ? mix(point, target, reader.mix) : target;
     }
     present(now, point, still, null, gaze, reader?.handoff > 0.45);
   }

@@ -3,7 +3,26 @@ import { readFile } from "node:fs/promises";
 import "../flight.js";
 import "../jumps.js";
 import "../handoff.js";
-const { position, panel, routeSignal, followPage } = globalThis.FLIGHT;
+const { position, panel, routeSignal, followPage, touchLanding } =
+  globalThis.FLIGHT;
+
+// Deliberate swipes can advance before halfway. Ignore jitter, respect
+// reversals, and keep the native destination for long flings.
+for (const direction of [-1, 1]) {
+  const land = (pixels, speed = 0) =>
+    touchLanding(1090, 1090 + direction * pixels, 545, direction * speed, 6);
+  assert.equal(land(30, 2), 2);
+  assert.equal(land(80), 2);
+  assert.equal(land(80, 0.9), 2 + direction);
+  assert.equal(land(165), 2 + direction);
+  assert.equal(land(270), 2 + direction);
+  assert.equal(land(165, -0.4), 2);
+  assert.equal(land(1100), 2 + 2 * direction);
+}
+assert.equal(touchLanding(0, -180, 545, -1, 6), 0);
+assert.equal(touchLanding(3270, 3450, 545, 1, 6), 6);
+assert.equal(touchLanding(660, 800, 545, 0.8, 6), 1);
+assert.equal(touchLanding(390, 482, 390, 0, 6), 2);
 
 // No gaps, overlays or restarts on reversal. The two visible pieces of
 // the strip always occupy exactly one viewport, even at fractional stops.

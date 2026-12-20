@@ -124,7 +124,12 @@ function inspect(view, ctx, rect, time) {
   camera.updateMatrixWorld();
   activeModel = renderer && !context.isContextLost();
   if (!activeModel) return fallback(view, ctx, rect, unit);
-  mount(stage, width, height, Math.min(devicePixelRatio, 2, 1650 / width));
+  mount(
+    stage,
+    width,
+    height,
+    Math.min(devicePixelRatio, innerWidth <= 1010 ? 1.5 : 2, 1650 / width),
+  );
   if (assembly?.slug !== slug) {
     if (assembly) {
       studio.remove(assembly.group);

@@ -74,6 +74,10 @@
     const controller = projectOpen ? reader : page;
     if (
       !controller ||
+      (event.type === "touchstart" &&
+        (projectOpen ||
+          event.touches.length !== 1 ||
+          event.target.closest?.(".signal-source"))) ||
       controller.isStopped ||
       reduced.matches ||
       event.ctrlKey ||
@@ -87,6 +91,7 @@
       touch: event.type === "touchstart",
       start: continueWheel ? prior.start : controller.actualScroll,
       time: now,
+      speed: 0,
     };
   }
   const passiveCapture = { passive: true, capture: true };
@@ -155,14 +160,23 @@
       );
       const drag = pan.dx / innerWidth;
       const origin = pan.start / sectionHeight;
-      const destination = Math.round(origin + drag + throwDistance);
+      const destination =
+        event.pointerType === "touch"
+          ? FLIGHT.touchLanding(
+              origin * innerWidth,
+              origin * innerWidth + pan.dx,
+              innerWidth,
+              speed,
+              strip.children.length - 1,
+            )
+          : Math.round(origin + drag + throwDistance);
       // Lenis receives the final native touchend after pointerup. Start
       // settling in the next frame, after that event releases the scroll.
       requestAnimationFrame(() => {
         if (pan || projectOpen || touching) return;
         scrollPage(destination * sectionHeight, {
           immediate: reduced.matches,
-          duration: 0.62,
+          duration: event.pointerType === "touch" ? 0.46 : 0.62,
           easing: (t) => t * (2 - t),
         });
       });
@@ -177,9 +191,12 @@
   });
 
   addEventListener("resize", () => {
-    cancelDrift();
+    // Safari's toolbar changes the visible height while a swipe is in
+    // progress. Only reset the gesture if the actual scroll stops moved.
     const next = section.offsetHeight;
     if (!next || next === sectionHeight) return;
+    cancelDrift();
+    stopPan();
     const target =
       (projectOpen ? readerOrigin : previousPage / sectionHeight) * next;
     sectionHeight = next;
@@ -203,7 +220,8 @@
       type,
       (event) => {
         touching = event.touches.length > 0;
-        if (gesture) gesture.time = performance.now();
+        if (event.type === "touchcancel" || touching) cancelDrift();
+        else if (gesture) gesture.time = performance.now();
       },
       passiveCapture,
     );
@@ -215,18 +233,32 @@
   });
 
   function settle(now, position, delta) {
-    if (!gesture || touching || now - gesture.time < 155) return;
+    if (!gesture || touching || now - gesture.time < (gesture.touch ? 72 : 155))
+      return;
     const controller = projectOpen ? reader : page;
-    if (controller.isStopped || reduced.matches) return cancelDrift();
+    if (
+      controller.isStopped ||
+      reduced.matches ||
+      window.visualViewport?.scale > 1.01
+    )
+      return cancelDrift();
     // Reader articles can grow with font size and phone layout.
-    const homeHeight = section.offsetHeight;
+    const homeHeight = sectionHeight;
     const target = projectOpen
       ? readerStops.reduce(
           (best, top) =>
             Math.abs(position - top) < Math.abs(position - best) ? top : best,
           Infinity,
         )
-      : Math.round(position / homeHeight) * homeHeight;
+      : gesture.touch
+        ? FLIGHT.touchLanding(
+            gesture.start,
+            position,
+            homeHeight,
+            gesture.speed,
+            strip.children.length - 1,
+          ) * homeHeight
+        : Math.round(position / homeHeight) * homeHeight;
     const spacing = projectOpen
       ? inside.clientHeight - document.getElementById("bar").offsetHeight
       : homeHeight;
@@ -238,9 +270,10 @@
       return;
     const start = gesture.start;
     const snapTouch = gesture.touch && !projectOpen;
-    // On phones settle the nearest spread after native inertia. Keep
+    // Use release speed only to help a short swipe. Keep
     // desktop travel free unless already approaching a nearby heading.
     const distance = Math.abs(position - target);
+    const releaseSpeed = Math.abs(gesture.speed);
     gesture = null;
     if (
       !Number.isFinite(target) ||
@@ -254,7 +287,11 @@
       return;
     drifting = controller;
     controller.scrollTo(target, {
-      duration: projectOpen ? 0.74 : snapTouch ? 0.62 : 0.46,
+      duration: projectOpen
+        ? 0.74
+        : snapTouch
+          ? Math.max(0.3, 0.5 - releaseSpeed * 0.13)
+          : 0.46,
       easing: (t) => t * t * (3 - 2 * t),
       onComplete: () => {
         drifting = null;
@@ -274,6 +311,10 @@
     const response = 1 - Math.exp(-dt / 110);
     const position = scrollY;
     const reading = inside.scrollTop;
+    if (touching && gesture?.touch) {
+      const speed = (position - previousPage) / dt;
+      gesture.speed += (speed - gesture.speed) * (1 - Math.exp(-dt / 42));
+    }
     // The landscape, panels and guide share a single rendered position.
     const lastCamera = cameraPage;
     cameraPage =
@@ -441,12 +482,12 @@
     setShortcutHandler(callback) {
       onShortcut = callback;
     },
-    pauseForFlight() {
+    pausePage() {
       cancelDrift();
       stopPan();
       page?.stop();
     },
-    resumeAfterFlight(target) {
+    resumePage(target) {
       page?.start();
       if (target) scrollPage(target.offsetTop, { immediate: true });
       cameraPage = previousPage = scrollY;

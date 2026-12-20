@@ -401,7 +401,7 @@ JOURNEY.setShortcutHandler((anchor, target) => {
     aim: { ...aim, size: 0.56 },
     duration: origin ? 3100 : branch ? 1780 : 1490,
   };
-  JOURNEY.pauseForFlight();
+  JOURNEY.pausePage();
   document.documentElement.classList.add("returning");
   SECTION_NAVIGATION.hide();
   picker.hidden = true;
@@ -424,7 +424,7 @@ function endFlight(arrived = true) {
   }
   strip.inert = false;
   skipReturn.hidden = true;
-  JOURNEY.resumeAfterFlight(arrived ? target : null);
+  JOURNEY.resumePage(arrived ? target : null);
   if (arrived) {
     state = index;
     drawStrip(index);
@@ -533,6 +533,8 @@ function drawFlight(now, dt) {
   guide.travel(now, pose.point);
 }
 
+const mobileScreen = matchMedia("(max-width: 980px) and (pointer: coarse)");
+let lastPaint = -Infinity;
 function draw(now) {
   const frameTime = last ? now - last : 0;
   const dt = Math.min(frameTime, 50);
@@ -568,35 +570,63 @@ function draw(now) {
     inside.style.display === "block" || detailTarget === 1,
   );
   updatePicker(detailTarget === 1 || inside.style.display === "block");
+  // Keep input and the scroll camera at full speed. Cap only ambient
+  // painting on touch screens, including an idle WebGL scene.
+  const open = inside.style.display === "block";
+  const idle =
+    !journey.moving &&
+    !journey.speed &&
+    !readerTransfer &&
+    detailMix === detailTarget &&
+    !INSPECTOR.dragging &&
+    !signalMap.dragging &&
+    !strip.classList.contains("panning");
+  if (
+    mobileScreen.matches &&
+    idle &&
+    state === lastState &&
+    calm.matches === lastCalm &&
+    now - lastPaint < 32
+  ) {
+    requestAnimationFrame(draw);
+    return;
+  }
+  const paintDt =
+    mobileScreen.matches && Number.isFinite(lastPaint)
+      ? Math.min(50, now - lastPaint)
+      : dt;
+  lastPaint = now;
   if (INSPECTOR.active) {
     renderInspector(time);
     guide.inspect(now, INSPECTOR, calm.matches);
     requestAnimationFrame(draw);
     return;
   }
-  updateAtmosphere(frameTime, journey.speed);
-  if (state < 1)
-    signalMap.draw(time, dt, calm.matches, lightEffects, state > 0.015);
-  else signalMap.park();
-  g.clearRect(0, 0, W, H);
-  const open = inside.style.display === "block";
+  if (!open || detailMix < 1) {
+    updateAtmosphere(frameTime, journey.speed);
+    if (state < 1)
+      signalMap.draw(time, paintDt, calm.matches, lightEffects, state > 0.015);
+    else signalMap.park();
+    g.clearRect(0, 0, W, H);
+  }
   const transfer = open ? advanceTransfer(now) : null;
   const depth = open ? readerPosition(inside.scrollTop) : 0;
   const guideDepth = transfer
     ? transfer.from +
       (transfer.to - transfer.from) * FLIGHT.ramp(transfer.progress, 0, 1)
     : depth;
-  globalThis.FLIGHT.drawSpace(
-    g,
-    stars,
-    W,
-    H,
-    time,
-    state,
-    journey.speed,
-    transfer ? guideDepth : open ? readerPosition(journey.cameraReader) : 0,
-    calm.matches,
-  );
+  if (!open || detailMix < 1)
+    globalThis.FLIGHT.drawSpace(
+      g,
+      stars,
+      W,
+      H,
+      time,
+      state,
+      journey.speed,
+      transfer ? guideDepth : open ? readerPosition(journey.cameraReader) : 0,
+      calm.matches,
+    );
   const handoff = open ? updateReader(depth, transfer) : 0;
   drawStrip(state);
   guide.draw(
@@ -685,7 +715,7 @@ addEventListener("keydown", (event) => {
     event.shiftKey ||
     INSPECTOR.active ||
     event.target.isContentEditable ||
-    event.target.closest?.("select,input,textarea,[role=slider]")
+    event.target.closest?.("dialog,select,input,textarea,[role=slider]")
   )
     return;
   event.preventDefault();
