@@ -615,7 +615,7 @@ function shadowMaterial() {
   return new T.SpriteMaterial({ map, depthWrite: false });
 }
 const softShade = shadowMaterial();
-export function createSystem(slug) {
+export function createSystem(slug, dark = false) {
   const { nodes, edges } = plans[slug];
   const root = new T.Group();
   const parts = Object.entries(nodes).map(([id, xyz]) => {
@@ -647,7 +647,11 @@ export function createSystem(slug) {
       to,
     );
     add(root, new T.TubeGeometry(path, 30, 0.011, 8, false), "wire");
-    const signal = add(root, new T.SphereGeometry(0.046, 12, 8), "ink");
+    const signal = add(
+      root,
+      new T.SphereGeometry(0.046, 12, 8),
+      dark ? "white" : "ink",
+    );
     return { path, signal };
   });
   return { group: root, parts, links, slug };

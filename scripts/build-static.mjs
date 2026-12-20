@@ -20,6 +20,8 @@ for (const name of [
   "navigation.js",
   "journey.js",
   "flight.js",
+  "jumps.js",
+  "handoff.js",
   "signals.js",
   "favicon.svg",
 ]) {

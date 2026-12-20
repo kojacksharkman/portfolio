@@ -220,6 +220,6 @@
   globalThis.componentImage = (id) =>
     "data:image/svg+xml;charset=utf-8," +
     encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 300" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs>${gradients}</defs>${art[id]}</svg>`,
+      `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="300" viewBox="0 0 380 300" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs>${gradients}</defs>${art[id]}</svg>`,
     );
 })();

@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/build-static.mjs",
-    "lint": "oxlint signals.js sculptures.js system-models.js script.js projects.js components.js component-art.js inspector.js navigation.js journey.js flight.js scripts/build-static.mjs scripts/vendor-lenis.mjs scripts/test-motion.mjs",
+    "lint": "oxlint signals.js sculptures.js system-models.js script.js projects.js components.js component-art.js inspector.js navigation.js journey.js flight.js jumps.js handoff.js scripts/build-static.mjs scripts/vendor-lenis.mjs scripts/test-motion.mjs",
     "preview": "vite preview",
-    "test": "node --check signals.js && node --check sculptures.js && node --check system-models.js && node --check script.js && node --check projects.js && node --check components.js && node --check component-art.js && node --check inspector.js && node --check navigation.js && node --check journey.js && node --check flight.js && node scripts/test-motion.mjs",
+    "test": "node --check signals.js && node --check sculptures.js && node --check system-models.js && node --check script.js && node --check projects.js && node --check components.js && node --check component-art.js && node --check inspector.js && node --check navigation.js && node --check journey.js && node --check flight.js && node --check jumps.js && node --check handoff.js && node scripts/test-motion.mjs",
     "predev": "node scripts/vendor-lenis.mjs"
   },
   "devDependencies": {

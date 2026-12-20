@@ -3,6 +3,9 @@ const $ = (s) => document.querySelector(s),
   c = $("#c"),
   inside = $("#inside");
 const g = c.getContext("2d");
+const paperColor = getComputedStyle(document.documentElement)
+  .getPropertyValue("--paper")
+  .trim();
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -22,12 +25,14 @@ function size() {
   H = innerHeight;
   c.width = W * d;
   c.height = H * d;
-  g.setTransform(d, 0, 0, d, 0, 0);
+  g.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
 }
-addEventListener("resize", size);
+addEventListener("resize", () => {
+  size();
+  lastState = NaN;
+});
 size();
-const clamp = (t, min = 0, max = 1) => Math.max(min, Math.min(max, t)),
-  ease = (t) => t * t * (3 - 2 * t);
+const clamp = (t, min = 0, max = 1) => Math.max(min, Math.min(max, t));
 let activeProject = PROJECTS[0],
   returnButton = null;
 let detailMix = 0,
@@ -37,11 +42,42 @@ const mainPanels = [...document.querySelectorAll("main > section > .hold")];
 const fog = $("#fog");
 const stages = mainPanels.map((panel) => {
   panel.classList.add("journey-scene");
+  const card = panel.querySelector(".project-window");
+  if (!panel.querySelector(".signal-source, .signal-stop")) {
+    const stop = element("i", "", panel);
+    stop.className = "signal-stop";
+    stop.setAttribute("aria-hidden", "true");
+  }
+  if (card) {
+    const title = card.querySelector("h2");
+    const name = title.textContent;
+    title.setAttribute("aria-label", name);
+    title.replaceChildren();
+    for (const char of name) {
+      const letter = element("span", char, title);
+      letter.className = "display-letter";
+      letter.setAttribute("aria-hidden", "true");
+    }
+  }
   return {
     panel,
-    card: panel.querySelector(".project-window"),
-    button: panel.querySelector("[data-project]"),
+    card,
+    letters: card?.querySelectorAll(".display-letter"),
+    button: card?.querySelector("[data-project]"),
+    paper: panel.parentElement.classList.contains("paper"),
   };
+});
+// A tab stop can belong to a partially visible neighbour. Bring it into
+// view for keyboard users without moving the page on pointer focus.
+$("main").addEventListener("focusin", (event) => {
+  if (!event.target.matches("a:focus-visible, button:focus-visible")) return;
+  const bounds = event.target.getBoundingClientRect();
+  if (bounds.left < 0 || bounds.right > innerWidth) {
+    JOURNEY.scrollPage(event.target.closest("section").offsetTop, {
+      immediate: calm.matches,
+      duration: 0.5,
+    });
+  }
 });
 const picker = $("#project-picker");
 const shortcuts = stages
@@ -51,12 +87,16 @@ const shortcuts = stages
     anchor.href = "#" + panel.parentElement.id;
     return anchor;
   });
+picker.style.setProperty("--half-step", 50 / shortcuts.length + "%");
 const signalMap = globalThis.createSignalMap($("#signal-map"), shortcuts);
-const guide = globalThis.createGuide(stages, signalMap);
+const guide = globalThis.createGuide(stages);
 function updatePicker(open) {
   const show = !open && state >= 1.65 && state <= PROJECTS.length + 1.35;
   if (picker.hidden === show) picker.hidden = !show;
   if (!show) return;
+  const step = calm.matches ? Math.round(state) : state;
+  const progress = clamp((step - 2) / Math.max(1, shortcuts.length - 1));
+  picker.style.setProperty("--progress", progress * 100 + "%");
   shortcuts.forEach((anchor, i) => {
     const current = Math.round(state) === i + 2;
     if (current !== anchor.hasAttribute("aria-current")) {
@@ -70,36 +110,45 @@ let slowFrames = 0;
 let lightEffects = false;
 let lastState = NaN;
 let lastCalm;
-function updateStages(position) {
-  if (lastState === position && lastCalm === calm.matches) return;
-  lastState = position;
-  lastCalm = calm.matches;
-  stages.forEach(({ panel, card, button }, index) => {
-    const pose = card
-      ? FLIGHT.windowPose(index, position, calm.matches)
-      : FLIGHT.station(index, position, calm.matches);
-    const alpha = card ? pose.alpha : pose.textAlpha;
-    if (alpha < 0.001 && panel.inert && panel.style.visibility === "hidden")
-      return;
-    const active = alpha > 0.65 && (!card || pose.copy > 0.65);
-    panel.inert = !active;
-    panel.style.visibility = alpha < 0.001 ? "hidden" : "visible";
-    panel.style.opacity = String(alpha);
-    if (card) {
-      button.disabled = !active;
-      card.style.transform = calm.matches
-        ? "none"
-        : `perspective(1400px) translate3d(${pose.x}vw,${pose.y}vh,0) rotateY(${pose.yaw}deg) rotateX(${pose.pitch}deg) scale(${pose.scale})`;
-      card.style.clipPath = FLIGHT.aperture(index, pose.cut, index >= position);
-      card.style.setProperty("--halo", pose.copy);
-      card.style.setProperty("--copy", pose.copy);
-      card.style.setProperty("--magnify", 1 + pose.peel * 0.45);
-    } else {
-      panel.style.transform = calm.matches
-        ? "none"
-        : `translate3d(${pose.x * 16}px,${pose.y * 14}px,0)`;
-    }
+// Panels and their fields travel in the same coordinate system. Paint the
+// paper under the artwork so the path can run across both light and dark.
+function drawStrip(position, opacity = 1) {
+  const still = calm.matches;
+  if (position !== lastState || still !== lastCalm) {
+    lastState = position;
+    lastCalm = still;
+    stages.forEach(({ panel, letters }, index) => {
+      const { left, visible, drift } = FLIGHT.panel(index, position, still);
+      panel.inert = !visible;
+      panel.style.visibility = visible ? "visible" : "hidden";
+      // Keep neighbours positioned even just offscreen for the route curve.
+      if (Math.abs(index - position) > 2 && !still) return;
+      panel.style.transform = "translate3d(" + left * W + "px,0,0)";
+      if (!visible) return;
+      panel.style.setProperty("--drift", drift);
+      if (letters) {
+        letters.forEach((glyph, i) => {
+          const phase = i / Math.max(1, letters.length - 1);
+          const lift = Math.sin(phase * Math.PI * 2 + drift * 2.4) * drift ** 3;
+          glyph.style.transform = "translateY(" + lift * 0.32 + "em)";
+        });
+      }
+    });
+  }
+  // The reader wipes in over the strip. Keep the exposed paper opaque.
+  if (detailMix === 1 || opacity === 0) return;
+  g.save();
+  g.globalAlpha = opacity;
+  g.fillStyle = paperColor;
+  stages.forEach(({ paper }, index) => {
+    if (!paper) return;
+    const pose = FLIGHT.panel(index, position, still);
+    if (!pose.visible) return;
+    const scale = c.width / W;
+    const edge = Math.round(pose.left * c.width) / scale;
+    g.fillRect(edge, 0, W, H);
   });
+  g.restore();
 }
 // Keep motion responsive on slower devices. Disable costly compositing first.
 function updateAtmosphere(dt, speed) {
@@ -113,11 +162,6 @@ function updateAtmosphere(dt, speed) {
   }
   if (!calm.matches) fogTime += (Math.min(dt, 50) * (1 + speed * 8)) / 1000;
   fog.style.transform = `translate3d(${Math.sin(fogTime * 0.09) * 6}%,${Math.cos(fogTime * 0.06) * 5}%,0)`;
-  const blur =
-    lightEffects || speed < 0.05
-      ? "none"
-      : `blur(${(speed * 1.2).toFixed(2)}px)`;
-  document.body.style.setProperty("--type-focus", blur);
 }
 function element(tag, text, parent) {
   const node = document.createElement(tag);
@@ -125,7 +169,8 @@ function element(tag, text, parent) {
   parent.append(node);
   return node;
 }
-function loadProject(project) {
+function loadProject(project, stage) {
+  inside.classList.toggle("paper", stage.paper);
   activeProject = project;
   prepareInspector(project);
   lastChapter = -1;
@@ -148,8 +193,9 @@ function loadProject(project) {
     image.src = componentImage(item.id);
     image.alt = "";
     image.className = "part-art";
-    const mobileArt = image.cloneNode();
-    section.append(mobileArt);
+    const mobile = element("div", "", section);
+    mobile.className = "mobile-plate";
+    mobile.append(image.cloneNode());
     element(
       "p",
       "Component " +
@@ -170,11 +216,15 @@ function loadProject(project) {
       element("p", item[field], section);
     }
     element("p", item.scope, section).className = "part-scope";
-    return { section, image };
+    return { section, image, mobile, caption: number + " / " + item.name };
   });
-  const summary = document.createElement("div");
-  summary.id = "summary";
-  summary.tabIndex = -1;
+  const overview = element("div", "", content);
+  overview.id = "summary";
+  overview.tabIndex = -1;
+  const summary = element("div", "", overview);
+  const artwork = element("img", "", overview);
+  artwork.src = stage.card.querySelector(".window-art").src;
+  artwork.alt = "";
   element("p", project.name + " / SUMMARY", summary).className =
     "chapter-label";
   element("h2", project.name, summary);
@@ -211,13 +261,23 @@ function loadProject(project) {
     ).className = "flow";
   }
   summary.append(technical);
-  content.append(summary);
-  readerSteps.push({ section: summary });
-  chapterPicker.build(project, componentData());
+  renderParts = FLIGHT.createHandoff(
+    plate,
+    readerSteps.slice(),
+    project.slug,
+    signalMap.atlas,
+  );
+  readerSteps.push({
+    section: overview,
+    image: artwork,
+    caption: project.name,
+  });
+  chapterPicker.build(project, componentData(), artwork.src);
   sizes.observe(walk);
   sizes.observe($("#bar"));
 }
-let previousDepth = 0,
+let renderParts,
+  previousDepth = 0,
   readerSteps = [],
   stops = [];
 const sizes = new ResizeObserver(measureSteps);
@@ -256,9 +316,12 @@ function readerPosition(scroll) {
   const start = stops[next - 1];
   return next - 1 + (scroll - start) / Math.max(1, stops[next] - start);
 }
-function updateReader(depth) {
+function updateReader(depth, transfer) {
   previousDepth = depth;
-  const step = Math.round(depth);
+  const from = transfer?.from ?? Math.floor(depth);
+  const to = transfer?.to ?? Math.min(from + 1, readerSteps.length - 1);
+  const t = transfer?.progress ?? depth - from;
+  const step = t < 0.5 ? from : to;
   if (step !== lastChapter) {
     lastChapter = step;
     chapterPicker.current(step);
@@ -268,23 +331,189 @@ function updateReader(depth) {
     $("#next").ariaLabel =
       step === stops.length - 2 ? "Go to summary" : "Next component";
   }
-  readerSteps.forEach(({ image }, i) => {
-    if (!image) return;
-    const delta = i - depth;
-    const alpha = 1 - ease(clamp((Math.abs(delta) - 0.26) / 0.48));
-    if (!alpha && image.style.opacity === "0") return;
-    image.style.opacity = String(alpha);
-    image.style.transform = calm.matches
-      ? "none"
-      : `translateY(${delta * 24}%) rotate(${delta * 8}deg) scale(${0.88 + 0.12 * alpha})`;
-  });
+  const shift = calm.matches
+    ? 0
+    : FLIGHT.ramp(t, 0.33, 0.67) - (t >= 0.5 ? 1 : 0);
+  $("#chapter-nav").style.setProperty("--turn", shift);
+  if (transfer?.overlay) {
+    transfer.overlay.render(0, 1, t, false, lightEffects);
+    renderParts(step, step, 0, true, lightEffects);
+  } else renderParts(from, to, t, calm.matches, lightEffects);
+  return calm.matches ? 0 : FLIGHT.componentPose(t).power;
 }
+// Long links and the return share a clock, focus handling and one guide.
+// Move the real scrollbar only once, after the destination is already visible.
+const strip = $("main");
+const skipReturn = $("#skip-return");
+const memories = [...strip.querySelectorAll(".window-art")].reverse();
+let flight = null;
+
+JOURNEY.setShortcutHandler((anchor, target) => {
+  if (flight || !guide.position) return false;
+  const index = stages.findIndex(
+    (stage) => stage.panel.parentElement === target,
+  );
+  if (index < 0) return false;
+  const stage = stages[index];
+  const origin = index === 0 && Math.round(state) === stages.length - 1;
+  const rect = anchor.getBoundingClientRect();
+  const branch = anchor.closest("#signal-map");
+  const aim = { x: W * (index > state ? 0.69 : 0.31), y: H * 0.37 };
+  if (branch) {
+    aim.x = rect.left + 14;
+    aim.y = rect.top + rect.height / 2;
+  } else if (picker.contains(anchor)) {
+    aim.x = rect.left + rect.width / 2;
+    aim.y = rect.top - Math.min(70, H * 0.1);
+  }
+  flight = {
+    start: performance.now(),
+    from: guide.position,
+    scene: state,
+    index,
+    origin,
+    target,
+    kind: stage.button?.dataset.project || target.id,
+    paper: stage.paper,
+    art: target.querySelector(".window-art,.about-portrait img"),
+    aim: { ...aim, size: 0.56 },
+    duration: origin ? 3100 : branch ? 1780 : 1490,
+  };
+  JOURNEY.pauseForFlight();
+  document.documentElement.classList.add("returning");
+  SECTION_NAVIGATION.hide();
+  picker.hidden = true;
+  strip.inert = true;
+  skipReturn.hidden = false;
+  skipReturn.focus({ preventScroll: true });
+  return true;
+});
+
+function endFlight(arrived = true) {
+  if (!flight) return;
+  const { index, target } = flight;
+  flight = null;
+  guide.clearTrail();
+  document.documentElement.classList.remove("returning");
+  strip.style.removeProperty("opacity");
+  for (const scene of [mainPanels[0], mainPanels.at(-1)]) {
+    scene.style.removeProperty("scale");
+    scene.style.removeProperty("transform-origin");
+  }
+  strip.inert = false;
+  skipReturn.hidden = true;
+  JOURNEY.resumeAfterFlight(arrived ? target : null);
+  if (arrived) {
+    state = index;
+    drawStrip(index);
+    const heading = target.querySelector("h1,h2");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    if (!calm.matches && index === 0) signalMap.sendPulse();
+  }
+}
+skipReturn.onclick = () => endFlight();
+addEventListener("popstate", () => endFlight(false));
+calm.addEventListener("change", () => endFlight());
+addEventListener(
+  "keydown",
+  (event) => {
+    if (
+      !flight ||
+      ![
+        "Escape",
+        "ArrowUp",
+        "ArrowDown",
+        "ArrowLeft",
+        "ArrowRight",
+        "Home",
+        "End",
+        "PageUp",
+        "PageDown",
+      ].includes(event.key)
+    )
+      return;
+    event.preventDefault();
+    endFlight();
+  },
+  true,
+);
+
+function drawShortcut(now, dt, t) {
+  const { index, scene, from, aim, paper } = flight;
+  const arriving = t >= 0.38;
+  const frame = arriving ? index : scene;
+  if (frame < 1) signalMap.draw(time, dt, false, lightEffects, true);
+  else signalMap.park();
+  g.clearRect(0, 0, W, H);
+  FLIGHT.drawSpace(g, stars, W, H, time, frame, 0, 0, false);
+  const samePaper =
+    paper && stages[Math.floor(scene)].paper && stages[Math.ceil(scene)].paper;
+  const visibility = FLIGHT.jumpVisibility(t);
+  strip.style.opacity = visibility;
+  drawStrip(frame, samePaper ? 1 : arriving ? 0 : visibility);
+  if (arriving && paper && !samePaper)
+    FLIGHT.drawPaper(g, flight.kind, paperColor, t, W, H);
+  const dock = guide.atPage(frame, false, g, visibility);
+  const pose = FLIGHT.jumpPose(t, from, aim, dock, W, H);
+  FLIGHT.drawJump(
+    g,
+    pose,
+    flight,
+    t,
+    W,
+    H,
+    signalMap.atlas,
+    lightEffects || W < 700,
+  );
+  guide.travel(
+    now,
+    pose.pilot,
+    t < 0.27 ? aim : t < 0.55 ? pose.hub : dock,
+    t < 0.32,
+  );
+}
+
+function drawFlight(now, dt) {
+  const t = clamp((now - flight.start) / flight.duration);
+  if (t === 1) {
+    endFlight();
+    return;
+  }
+  if (!flight.origin) return drawShortcut(now, dt, t);
+  const arriving = t >= 0.5;
+  const scene = arriving ? 0 : flight.scene;
+  const target = signalMap.origin;
+  const pose = FLIGHT.returnPose(t, flight.from, target, W, H);
+  const panel = arriving ? mainPanels[0] : mainPanels.at(-1);
+  const anchor = arriving ? target : flight.from;
+  strip.style.opacity = pose.spread;
+  panel.style.transformOrigin = anchor.x + "px " + anchor.y + "px";
+  panel.style.scale = 1 - (arriving ? 0.14 : 0.38) * (1 - pose.spread);
+  g.clearRect(0, 0, W, H);
+  if (pose.spread > 0) {
+    drawStrip(scene, pose.spread);
+    if (arriving) signalMap.draw(time, dt, false, lightEffects, true);
+    FLIGHT.drawSpace(g, stars, W, H, time, scene, 0, 0, false);
+    guide.atPage(scene, false, g, pose.spread);
+  }
+  FLIGHT.drawReturn(g, pose, stars, memories, W, H, lightEffects || W < 700);
+  guide.travel(now, pose.point);
+}
+
 function draw(now) {
-  const journey = globalThis.JOURNEY.tick(now);
   const frameTime = last ? now - last : 0;
   const dt = Math.min(frameTime, 50);
   last = now;
   if (!calm.matches && !INSPECTOR.dragging) time += dt / 1000;
+  if (flight) {
+    drawFlight(now, dt);
+    if (flight) {
+      requestAnimationFrame(draw);
+      return;
+    }
+  }
+  const journey = globalThis.JOURNEY.tick(now);
   const response = calm.matches ? 1 : 1 - Math.exp(-dt / 110);
   detailMix += (detailTarget - detailMix) * response;
   if (
@@ -304,11 +533,9 @@ function draw(now) {
   globalThis.SECTION_NAVIGATION.update(
     state,
     journey.moving,
-    inside.style.display === "block" || detailTarget === 1 || journey.returning,
+    inside.style.display === "block" || detailTarget === 1,
   );
-  updatePicker(
-    detailTarget === 1 || inside.style.display === "block" || journey.returning,
-  );
+  updatePicker(detailTarget === 1 || inside.style.display === "block");
   if (INSPECTOR.active) {
     renderInspector(time);
     guide.inspect(now, INSPECTOR, calm.matches);
@@ -316,39 +543,39 @@ function draw(now) {
     return;
   }
   updateAtmosphere(frameTime, journey.speed);
-  if (state < 0.51)
-    signalMap.draw(
-      time,
-      dt,
-      calm.matches,
-      lightEffects,
-      journey.returning || state > 0.015,
-    );
+  if (state < 1)
+    signalMap.draw(time, dt, calm.matches, lightEffects, state > 0.015);
   else signalMap.park();
   g.clearRect(0, 0, W, H);
-  const open = inside.style.display === "block",
-    depth = open ? readerPosition(inside.scrollTop) : 0;
+  const open = inside.style.display === "block";
+  const transfer = open ? advanceTransfer(now) : null;
+  const depth = open ? readerPosition(inside.scrollTop) : 0;
+  const guideDepth = transfer
+    ? transfer.from +
+      (transfer.to - transfer.from) * FLIGHT.ramp(transfer.progress, 0, 1)
+    : depth;
   globalThis.FLIGHT.drawSpace(
     g,
     stars,
     W,
     H,
     time,
-    FLIGHT.position(journey.cameraPage, $("#home").offsetHeight, stages.length),
+    state,
     journey.speed,
-    open ? readerPosition(journey.cameraReader) : 0,
+    transfer ? guideDepth : open ? readerPosition(journey.cameraReader) : 0,
     calm.matches,
-    journey.cameraPage / $("#home").offsetHeight,
   );
-  if (open) updateReader(depth);
-  const position = FLIGHT.passagePosition(state, journey.passage);
-  updateStages(position);
+  const handoff = open ? updateReader(depth, transfer) : 0;
+  drawStrip(state);
   guide.draw(
     now,
-    position,
-    journey.passage,
-    open ? { depth, count: stops.length, mix: detailMix } : null,
+    state,
+    g,
+    open
+      ? { handoff, depth: guideDepth, count: stops.length, mix: detailMix }
+      : null,
     calm.matches,
+    state < 0.02 ? signalMap.gaze : null,
   );
   requestAnimationFrame(draw);
 }
@@ -363,13 +590,17 @@ function finishClose() {
   returnButton?.focus({ preventScroll: true });
 }
 function show(on, project = activeProject, opener = returnButton) {
+  finishTransfer();
   if (on) {
     globalThis.SECTION_NAVIGATION.hide();
     returnButton = opener;
     sizes.disconnect();
     stops = [];
     previousDepth = 0;
-    loadProject(project);
+    loadProject(
+      project,
+      stages.find((stage) => stage.button === opener),
+    );
 
     detailTarget = 1;
     inside.style.display = "block";
@@ -426,10 +657,10 @@ addEventListener("keydown", (event) => {
   )
     return;
   event.preventDefault();
-  if (event.repeat || JOURNEY.status.returning) return;
+  if (event.repeat) return;
   const reading = inside.style.display === "block";
   if (reading && !detailTarget) return;
-  const current = reading ? inside.scrollTop : scrollY;
+  const current = reading ? inside.scrollTop : state * $("#home").offsetHeight;
   const points = reading
     ? stops
     : stages.map(({ panel }) => panel.parentElement.offsetTop);
@@ -460,7 +691,7 @@ addEventListener("keydown", (event) => {
   const between =
     !reading &&
     current < points[lastIndex] &&
-    Math.abs(points[nearest] - current) > $("#home").offsetHeight * 0.16;
+    Math.abs(points[nearest] - current) > $("#home").offsetHeight * 0.09;
   const base = between
     ? points.findIndex((top) => top > current) - (direction > 0 ? 1 : 0)
     : nearest;
@@ -471,7 +702,9 @@ addEventListener("keydown", (event) => {
   landing = target;
   const move = reading ? JOURNEY.scrollReader : JOURNEY.scrollPage;
   move(points[index], {
-    duration: reading ? 0.64 : 0.9,
+    duration: reading
+      ? 0.78
+      : 1.1 + 0.44 * Math.max(0, Math.abs(index - state) - 1),
     easing: (t) => 0.5 - 0.5 * Math.cos(Math.PI * t),
     immediate: calm.matches,
     onComplete: () =>
@@ -487,16 +720,78 @@ addEventListener("keydown", (event) => {
   });
 });
 
+// A selection several chapters away gets one handoff. Switch the native
+// scroll position while the notes are hidden, leaving the plate in place.
+let readerTransfer = null;
+function focusChapter(index) {
+  if (!detailTarget || INSPECTOR.active) return;
+  const target = readerSteps[index].section;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+}
+function finishTransfer(focus = false) {
+  if (!readerTransfer) return;
+  const { to, switched, overlay } = readerTransfer;
+  readerTransfer = null;
+  if (!switched)
+    JOURNEY.scrollReader(stops[to], { immediate: true, force: true });
+  JOURNEY.resumeReader();
+  overlay?.plate.remove();
+  inside.classList.remove("transferring", "floating-transfer");
+  inside.style.removeProperty("--notes-alpha");
+  updateReader(to);
+  if (focus) focusChapter(to);
+}
+function advanceTransfer(now) {
+  if (!readerTransfer) return null;
+  const move = readerTransfer;
+  const t = clamp((now - move.start) / 1120);
+  move.progress = t;
+  if (t >= 1) {
+    finishTransfer(true);
+    return null;
+  }
+  const alpha = 1 - FLIGHT.ramp(t, 0.12, 0.42) + FLIGHT.ramp(t, 0.58, 0.91);
+  inside.style.setProperty("--notes-alpha", alpha);
+  if (t >= 0.5 && !move.switched) {
+    JOURNEY.scrollReader(stops[move.to], { immediate: true, force: true });
+    move.switched = true;
+  }
+  return move;
+}
+// Release the reader before the next gesture, even if a shortcut is in flight.
+for (const event of ["wheel", "pointerdown", "touchstart", "keydown", "resize"])
+  addEventListener(event, () => finishTransfer(), {
+    capture: true,
+    passive: true,
+  });
+calm.addEventListener("change", () => finishTransfer());
 function goToChapter(index) {
   if (index < 0 || index >= stops.length) return;
+  finishTransfer();
+  if (!calm.matches && Math.abs(index - lastChapter) > 1) {
+    JOURNEY.suspendReader();
+    const overlay = FLIGHT.floatingHandoff(
+      inside,
+      readerSteps[lastChapter],
+      readerSteps[index],
+      activeProject.slug,
+      signalMap.atlas,
+    );
+    inside.classList.toggle("floating-transfer", !!overlay);
+    readerTransfer = {
+      from: lastChapter,
+      to: index,
+      start: performance.now(),
+      switched: false,
+      overlay,
+    };
+    inside.classList.add("transferring");
+    return;
+  }
   JOURNEY.scrollReader(stops[index], {
-    onComplete: () => {
-      if (inside.style.display === "block" && !INSPECTOR.active) {
-        const target = readerSteps[index].section;
-        target.tabIndex = -1;
-        target.focus({ preventScroll: true });
-      }
-    },
+    immediate: calm.matches,
+    onComplete: () => focusChapter(index),
   });
 }
 // Preview a destination independently of the reader's scroll position.
@@ -509,7 +804,7 @@ const chapterPicker = (() => {
   const number = (i) => String(i + 1).padStart(2, "0");
   let cursor = -1;
 
-  function build(project, components) {
+  function build(project, components, artwork) {
     list.replaceChildren();
     preview.replaceChildren();
     cursor = -1;
@@ -520,9 +815,7 @@ const chapterPicker = (() => {
     }));
     entries.push({
       name: "Project summary",
-      src: stages
-        .find((stage) => stage.button?.dataset.project === project.slug)
-        .card.querySelector(".window-art").src,
+      src: artwork,
       description: project.overview,
     });
     entries.forEach(({ name, src, description }, i) => {

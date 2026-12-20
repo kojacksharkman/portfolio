@@ -1,5 +1,7 @@
 // One animation clock drives both scroll containers and the scene renderer.
 (() => {
+  const strip = document.querySelector("main");
+  strip.classList.add("horizontal");
   const inside = document.getElementById("inside");
   const Constructor = globalThis.Lenis;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -17,115 +19,40 @@
         })
       : null;
   const page = create({
-    lerp: 0.14,
+    gestureOrientation: "both",
+    lerp: 0.083,
+    wheelMultiplier: 0.86,
+    virtualScroll(data) {
+      if (reduced.matches) return false;
+      if (
+        data.event.type !== "wheel" ||
+        data.event.ctrlKey ||
+        projectOpen ||
+        page.isStopped
+      )
+        return true;
+      const axis =
+        Math.abs(data.deltaX) > Math.abs(data.deltaY) ? "deltaX" : "deltaY";
+      const delta = data[axis];
+      if (!delta) return true;
+      // Keep a fast trackpad fling from queuing several unseen sections.
+      // Drop any remaining momentum as soon as the user reverses.
+      if (Math.sign(delta) * (page.targetScroll - cameraPage) < -1) {
+        page.scrollTo(cameraPage, { immediate: true });
+      }
+      const pending = page.targetScroll - cameraPage;
+      const room = sectionHeight - Math.sign(delta) * pending;
+      if (room <= 0) {
+        // Lenis passes zero deltas to the browser, which would bypass the limit.
+        if (data.event.cancelable) data.event.preventDefault();
+        return false;
+      }
+      const scale = Math.min(1, room / Math.abs(delta));
+      data.deltaX *= scale;
+      data.deltaY *= scale;
+      return true;
+    },
     prevent: (node) => !!node.closest?.("#inside,[data-lenis-prevent]"),
-  });
-  const passageElement = document.getElementById("origin-passage");
-  const main = document.querySelector("main");
-  let passage = null;
-  const smooth = (value) => {
-    const t = Math.max(0, Math.min(1, value));
-    return t * t * t * (t * (t * 6 - 15) + 10);
-  };
-  function coverOrigin(value) {
-    passageElement.style.setProperty("--passage-cover", String(value));
-    document.documentElement.style.setProperty("--origin-cover", String(value));
-  }
-  function land() {
-    const top = passage.target.offsetTop;
-    if (page) page.scrollTo(top, { immediate: true, force: true });
-    else window.scrollTo({ top, behavior: "instant" });
-    previousPage = scrollY;
-    velocity = 0;
-    cameraPage = scrollY;
-  }
-  function finishPassage() {
-    if (!passage) return;
-    land();
-    coverOrigin(0);
-    passageElement.hidden = true;
-    const heading = passage.target.querySelector("h1, h2");
-    passage = null;
-    page?.start();
-    main.inert = false;
-    main.removeAttribute("aria-busy");
-    heading.tabIndex = -1;
-    requestAnimationFrame(() => {
-      if (!passage && !projectOpen) heading.focus({ preventScroll: true });
-    });
-  }
-  function returnToOrigin() {
-    travelTo(section);
-  }
-  function travelTo(target) {
-    if (passage || projectOpen) return;
-    cancelDrift();
-    page?.stop();
-    const fromHome = scrollY < section.offsetHeight * 0.15;
-    const branch =
-      fromHome && !reduced.matches && !!target.querySelector("[data-project]");
-    passage = {
-      target,
-      branch,
-      direction: Math.sign(target.offsetTop - scrollY),
-      phase: branch ? "connecting" : "departing",
-      progress: 0,
-      started: performance.now(),
-      reduced: reduced.matches,
-    };
-    main.inert = true;
-    main.setAttribute("aria-busy", "true");
-    globalThis.SECTION_NAVIGATION.hide();
-    passageElement.classList.toggle("is-reduced", passage.reduced);
-    coverOrigin(0);
-    passageElement.hidden = false;
-  }
-  function advancePassage(now) {
-    if (!passage) return;
-    if (reduced.matches && !passage.reduced) {
-      finishPassage();
-      return;
-    }
-    const duration = passage.reduced
-      ? 100
-      : { connecting: 340, departing: 420, covered: 80, arriving: 620 }[
-          passage.phase
-        ];
-    const progress = Math.min(1, (now - passage.started) / duration);
-    passage.progress = smooth(progress);
-    if (passage.phase === "connecting") {
-      if (progress === 1) {
-        passage.phase = "departing";
-        passage.progress = 0;
-        passage.started = now;
-      }
-    } else if (passage.phase === "departing") {
-      coverOrigin(smooth(progress));
-      if (progress === 1) {
-        // Paint a fully closed frame before moving the document, even after a dropped frame.
-        passage.phase = "covered";
-        passage.started = now;
-      }
-    } else if (passage.phase === "covered") {
-      if (now - passage.started >= (passage.reduced ? 0 : 80)) {
-        land();
-        passage.phase = "arriving";
-        passage.progress = 0;
-        passage.started = now;
-      }
-    } else {
-      coverOrigin(1 - smooth(progress));
-      if (progress === 1) finishPassage();
-    }
-  }
-  document.addEventListener("keydown", (event) => {
-    if (passage && event.key === "Escape") {
-      event.preventDefault();
-      finishPassage();
-    }
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) finishPassage();
   });
   let reader = null;
   let readerStops = [];
@@ -160,7 +87,6 @@
       !controller ||
       controller.isStopped ||
       reduced.matches ||
-      passage ||
       event.ctrlKey ||
       event.target.closest?.("[data-lenis-prevent]")
     )
@@ -169,6 +95,7 @@
     const continueWheel =
       event.type === "wheel" && prior && now - prior.time < 180;
     gesture = {
+      touch: event.type === "touchstart",
       start: continueWheel ? prior.start : controller.actualScroll,
       time: now,
     };
@@ -181,6 +108,85 @@
   // while the project dialog has paused the outer controller.
   let sectionHeight = section.offsetHeight;
   let readerOrigin = 0;
+  // Vertical swipes remain native. Only take over an intentional sideways
+  // drag on the main spread. Leave the guide, controls and reader alone.
+  let pan = null;
+  function stopPan() {
+    strip.classList.remove("panning");
+    pan = null;
+  }
+  strip.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary) return stopPan();
+    if (event.button || projectOpen || event.target.closest("a, button"))
+      return;
+    if (
+      event.pointerType === "mouse" &&
+      event.target.closest("p, h1, h2, dl, ul")
+    )
+      return;
+    pan = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      start: scrollY,
+      dx: 0,
+      time: event.timeStamp,
+      velocity: 0,
+      active: false,
+    };
+  });
+  strip.addEventListener("pointermove", (event) => {
+    if (pan?.id !== event.pointerId) return;
+    const dx = pan.x - event.clientX;
+    if (!pan.active) {
+      const dy = Math.abs(pan.y - event.clientY);
+      if (Math.max(Math.abs(dx), dy) < 8) return;
+      if (Math.abs(dx) < dy * 1.3) return stopPan();
+      strip.setPointerCapture(event.pointerId);
+      strip.classList.add("panning");
+      pan.active = true;
+      pan.start = cameraPage;
+    }
+    const elapsed = Math.max(1, event.timeStamp - pan.time);
+    pan.velocity = pan.velocity * 0.4 + (0.6 * (dx - pan.dx)) / elapsed;
+    pan.time = event.timeStamp;
+    pan.dx = dx;
+    if (!reduced.matches)
+      scrollPage(pan.start + (dx * sectionHeight) / innerWidth, {
+        immediate: true,
+      });
+  });
+  strip.addEventListener("pointerup", (event) => {
+    if (pan?.id !== event.pointerId) return;
+    if (pan.active) {
+      const speed = event.timeStamp - pan.time < 90 ? pan.velocity : 0;
+      const throwDistance = Math.max(
+        -0.65,
+        Math.min(0.65, (speed * 170) / innerWidth),
+      );
+      const drag = pan.dx / innerWidth;
+      const origin = pan.start / sectionHeight;
+      const destination = Math.round(origin + drag + throwDistance);
+      // Lenis receives the final native touchend after pointerup. Start
+      // settling in the next frame, after that event releases the scroll.
+      requestAnimationFrame(() => {
+        if (pan || projectOpen || touching) return;
+        scrollPage(destination * sectionHeight, {
+          immediate: reduced.matches,
+          duration: 0.62,
+          easing: (t) => t * (2 - t),
+        });
+      });
+    }
+    stopPan();
+  });
+  strip.addEventListener("pointercancel", stopPan);
+  // Touch implicitly captures the child under the finger. Ignore that
+  // child's loss of capture when the strip takes over a horizontal swipe.
+  strip.addEventListener("lostpointercapture", (event) => {
+    if (event.target === strip && event.pointerId === pan?.id) stopPan();
+  });
+
   addEventListener("resize", () => {
     cancelDrift();
     const next = section.offsetHeight;
@@ -222,11 +228,10 @@
   function settle(now, position, delta) {
     if (!gesture || touching || now - gesture.time < 155) return;
     const controller = projectOpen ? reader : page;
-    if (controller.isStopped || reduced.matches || passage)
-      return cancelDrift();
+    if (controller.isStopped || reduced.matches) return cancelDrift();
     // Reader articles can grow with font size and phone layout.
     const homeHeight = section.offsetHeight;
-    let target = projectOpen
+    const target = projectOpen
       ? readerStops.reduce(
           (best, top) =>
             Math.abs(position - top) < Math.abs(position - best) ? top : best,
@@ -243,30 +248,25 @@
     )
       return;
     const start = gesture.start;
-    // Land on a chapter after a deliberate flick, even if momentum ended
-    // halfway through its reveal. Small inputs still allow fine scrubbing.
-    const deliberate =
-      !projectOpen && Math.abs(position - target) >= spacing * 0.16;
-    if (deliberate) {
-      // Respect the final direction when a gesture leaves the readable area.
-      const step = position > start ? Math.ceil : Math.floor;
-      target = step(position / spacing) * spacing;
-    }
+    const snapTouch = gesture.touch && !projectOpen;
+    // On phones settle the nearest spread after native inertia. Keep
+    // desktop travel free unless already approaching a nearby heading.
     const distance = Math.abs(position - target);
     gesture = null;
     if (
       !Number.isFinite(target) ||
       distance < 2 ||
       target < 0 ||
-      (!deliberate &&
-        (distance > spacing * 0.21 || Math.abs(start - target) <= distance)) ||
+      (!snapTouch &&
+        (distance > spacing * (projectOpen ? 0.21 : 0.09) ||
+          Math.abs(start - target) <= distance)) ||
       target > controller.limit + 1
     )
       return;
     drifting = controller;
     controller.scrollTo(target, {
-      duration: 0.74,
-      easing: (t) => 1 - (1 - t) ** 3,
+      duration: projectOpen ? 0.74 : snapTouch ? 0.62 : 0.46,
+      easing: (t) => t * t * (3 - 2 * t),
       onComplete: () => {
         drifting = null;
       },
@@ -279,14 +279,19 @@
   };
 
   function tick(now) {
-    advancePassage(now);
     page?.raf(now);
     reader?.raf(now);
     const dt = Math.max(1, Math.min(50, now - lastTime || 16));
     const response = 1 - Math.exp(-dt / 110);
     const position = scrollY;
     const reading = inside.scrollTop;
-    const raw = ((position - previousPage) * 1000) / dt;
+    // The landscape, panels and guide share a single rendered position.
+    const lastCamera = cameraPage;
+    cameraPage =
+      reduced.matches || !lastTime
+        ? position
+        : FLIGHT.followPage(cameraPage, position, sectionHeight, dt);
+    const raw = ((cameraPage - lastCamera) * 1000) / dt;
     const rawReader = ((reading - previousReader) * 1000) / dt;
     velocity += (raw - velocity) * response;
     readerVelocity += (rawReader - readerVelocity) * response;
@@ -295,8 +300,7 @@
       projectOpen ? reading : position,
       projectOpen ? reading - previousReader : position - previousPage,
     );
-    const lag = reduced.matches || passage ? 1 : 1 - Math.exp(-dt / 52);
-    cameraPage += (position - cameraPage) * lag;
+    const lag = reduced.matches ? 1 : 1 - Math.exp(-dt / 68);
     cameraReader += (reading - cameraReader) * lag;
     const measured = projectOpen ? readerVelocity : velocity;
     const speed = reduced.matches
@@ -304,11 +308,8 @@
       : Math.min(1, Math.abs(measured) / Math.max(1, innerHeight * 2.1));
     Object.assign(frame, {
       speed: speed < 0.006 ? 0 : speed,
-      cameraPage,
       cameraReader,
-      page: position,
-      passage,
-      returning: !!passage,
+      page: cameraPage,
       moving:
         !projectOpen && (Math.abs(raw) > 12 || page?.isScrolling === "smooth"),
     });
@@ -320,13 +321,16 @@
 
   function openProject() {
     cancelDrift();
+    if (Math.abs(scrollY - cameraPage) > 1)
+      scrollPage(cameraPage, { immediate: true });
     readerOrigin = scrollY / section.offsetHeight;
     projectOpen = true;
     page?.stop();
     reader ||= create({
       wrapper: inside,
       content: inside,
-      lerp: 0.14,
+      lerp: 0.105,
+      wheelMultiplier: 0.9,
       prevent: (node) => !!node.closest?.("#inspector,[data-lenis-prevent]"),
     });
     reader?.resize();
@@ -377,12 +381,17 @@
         });
       options.onComplete?.();
     }
+    if (options.immediate && !pan?.active) cameraPage = scrollY;
   }
   function scrollReader(target, options = {}) {
     cancelDrift();
     if (reader) {
       reader.reset();
-      reader.scrollTo(target, { duration: 0.8, ...options });
+      reader.scrollTo(target, {
+        duration: 0.9,
+        easing: (t) => t * t * (3 - 2 * t),
+        ...options,
+      });
     } else {
       const y =
         typeof target === "number"
@@ -396,6 +405,7 @@
     }
   }
 
+  let onShortcut;
   // Only our same-page section links use this route; external links stay native.
   document.addEventListener("click", (event) => {
     const anchor = event.target.closest?.('a[href^="#"]');
@@ -413,9 +423,23 @@
     if (!target || projectOpen) return;
     event.preventDefault();
     history.pushState(null, "", anchor.hash);
-    if (Math.abs(target.offsetTop - scrollY) > section.offsetHeight * 1.35)
-      travelTo(target);
-    else scrollPage(anchor.hash);
+    const distance =
+      Math.abs(target.offsetTop - cameraPage) / section.offsetHeight;
+    if (!reduced.matches && distance > 1.25 && onShortcut?.(anchor, target))
+      return;
+    scrollPage(target.offsetTop, {
+      duration: Math.min(2.35, 0.64 + 0.46 * distance),
+      easing: (t) => t * t * (3 - 2 * t),
+      immediate: reduced.matches,
+      onComplete() {
+        // Immediate navigation finishes before drawStrip releases inert.
+        requestAnimationFrame(() => {
+          const heading = target.querySelector("h1, h2");
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        });
+      },
+    });
   });
   const observer = new ResizeObserver(() => reader?.resize());
   observer.observe(document.getElementById("project-content"));
@@ -425,6 +449,20 @@
   });
   globalThis.JOURNEY = {
     tick,
+    setShortcutHandler(callback) {
+      onShortcut = callback;
+    },
+    pauseForFlight() {
+      cancelDrift();
+      stopPan();
+      page?.stop();
+    },
+    resumeAfterFlight(target) {
+      page?.start();
+      if (target) scrollPage(target.offsetTop, { immediate: true });
+      cameraPage = previousPage = scrollY;
+      velocity = 0;
+    },
     setReaderStops(stops) {
       readerStops = stops;
     },
@@ -434,14 +472,11 @@
     resumeReader,
     scrollPage,
     scrollReader,
-    returnToOrigin,
     get status() {
       return {
         engine: page ? "lenis" : "native",
         projectOpen,
         drifting: !!drifting,
-        returning: !!passage,
-        returnPhase: passage?.phase ?? null,
         pageStopped: page?.isStopped ?? projectOpen,
         readerStopped: reader?.isStopped ?? false,
         page: scrollY,

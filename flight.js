@@ -1,158 +1,37 @@
-// Deterministic routes make every reverse gesture retrace the same dimension.
+// The document is the ruler for a single horizontal strip. At every scroll
+// offset, neighbouring backgrounds share an edge, including on reversal.
 (() => {
-  const clamp = (value, min = 0, max = 1) =>
-    Math.max(min, Math.min(max, value));
-  const ease = (value) => {
-    const t = clamp(value);
-    return t * t * (3 - 2 * t);
-  };
-  const routes = [
-    { x: 0.48, y: -0.2, bank: 0.036 },
-    { x: -0.42, y: 0.23, bank: -0.04 },
-    { x: 0.46, y: 0.18, bank: 0.03 },
-    { x: -0.5, y: -0.18, bank: -0.036 },
-    { x: 0.36, y: -0.25, bank: 0.038 },
-    { x: -0.45, y: 0.16, bank: -0.028 },
-    { x: 0.32, y: 0.2, bank: 0.03 },
-  ];
-  const route = (index) =>
-    routes[((index % routes.length) + routes.length) % routes.length];
-  function position(scroll, height, count) {
-    const progress = Math.max(0, scroll / Math.max(1, height));
-    // Lenis already smooths input; keep scene travel proportional to distance.
-    return Math.min(count - 1, progress);
+  const clamp = (n, max = 1) => Math.min(max, Math.max(0, n));
+  function position(scroll, step, count) {
+    return clamp(scroll / Math.max(1, step), count - 1);
   }
-  function station(index, current, reduced = false) {
-    const delta = index - current;
-    const distance = Math.abs(delta);
-    const amount = ease((distance - 0.09) / 0.91);
-    const entering = delta >= 0;
-    const lane = route(entering ? index : index + 1);
-    const sign = entering ? 1 : -1;
+
+  // Follow the native scrollbar in sections per second. Smooth the last
+  // few pixels, but let large native flings catch up without a long queue.
+  function followPage(current, target, spacing, dt) {
+    const gap = target - current;
+    if (Math.abs(gap) < 0.15) return target;
+    const distance = Math.abs(gap) / Math.max(1, spacing);
+    const speed = 1.65 + 1.8 * Math.max(0, distance - 0.35);
+    const limit = (speed * spacing * dt) / 1000;
+    const step = gap * (1 - Math.exp(-dt / 62));
+    return current + Math.max(-limit, Math.min(limit, step));
+  }
+
+  function panel(index, current, reduced = false) {
+    const offset = index - current;
+    const distance = Math.abs(offset);
+    if (reduced) {
+      return { left: 0, visible: Math.round(current) === index, drift: 0 };
+    }
     return {
-      distance,
-      alpha: 1 - ease((distance - 0.18) / 0.82),
-      textAlpha: reduced
-        ? 1 - ease((distance - 0.24) / 0.32)
-        : 1 - ease((distance - 0.18) / 0.32),
-      x: reduced ? 0 : lane.x * sign * amount,
-      y: reduced ? 0 : lane.y * sign * amount,
-      scale: reduced ? 1 : entering ? 1 - 0.52 * amount : 1 + 0.22 * amount,
-      yaw: reduced ? 0 : -lane.x * sign * amount * 0.9,
-      pitch: reduced ? 0 : lane.y * amount * 0.4,
-      roll: reduced ? 0 : lane.bank * sign * amount,
+      left: offset,
+      visible: distance < 1,
+      // Slow the artwork relative to the chapter, with no lag on reversal.
+      drift: Math.sin((offset * Math.PI) / 2),
     };
   }
-  function camera(current, reduced = false) {
-    if (reduced) return { x: 0, y: 0, bank: 0, turn: 0 };
-    const step = Math.floor(current);
-    const turn = Math.sin((current - step) * Math.PI) ** 2;
-    const lane = route(step + 1);
-    return {
-      x: lane.x * turn * 0.15,
-      y: lane.y * turn * 0.18,
-      bank: lane.bank * turn,
-      turn,
-    };
-  }
-  // Each pair of scenes shares one moving center. Both the card and the
-  // star follow it through the fold, including when scrolling in reverse.
-  const seams = [
-    [0.7, -0.4],
-    [0, 1],
-    [1, -0.14],
-    [-0.18, -1],
-    [-1, 0.24],
-    [0, -1],
-  ];
-  function fold(index, t) {
-    if (t <= 0.09 || t === 0.5 || t >= 0.91) return { x: 0, y: 0 };
-    const [dx, dy] = seams[index] ?? [0, 1];
-    const u = clamp((t - 0.09) / 0.82);
-    const wave = Math.sin(2 * Math.PI * u);
-    const sweep = -0.13 * wave * Math.sin(Math.PI * u) ** 2;
-    const arc = 0.045 * wave ** 2;
-    return { x: sweep * dx - arc * dy, y: sweep * dy + arc * dx };
-  }
-  // Distant links skip the unseen sections at the exact center of the
-  // fold. Both halves use the same renderer as neighboring pages.
-  function passagePosition(state, passage) {
-    if (!passage || passage.reduced || passage.phase === "connecting")
-      return state;
-    const { phase, progress, direction } = passage;
-    const arriving = phase === "arriving";
-    const edge = Math.round(state) + (arriving ? -direction : direction) * 0.5;
-    if (phase === "covered") return edge;
-    return state + (edge - state) * (arriving ? 1 - progress : progress);
-  }
-  function windowPose(index, current, reduced = false) {
-    const delta = index - current;
-    const distance = Math.abs(delta);
-    const leg = delta > 0 ? index - 1 : index;
-    const center = fold(leg, current - leg);
-    const peel = reduced ? 0 : ease((distance - 0.09) / 0.41);
-    return {
-      x: reduced ? 0 : center.x * 100,
-      y: reduced ? 0 : center.y * 100,
-      scale: 1 - peel * 0.94,
-      yaw: reduced ? 0 : -center.x * 150,
-      pitch: reduced ? 0 : center.y * 135,
-      alpha: reduced
-        ? 1 - ease((distance - 0.24) / 0.32)
-        : 1 - ease((distance - 0.385) / 0.105),
-      peel,
-      cut: reduced ? 0 : ease((distance - 0.215) / 0.285),
-      copy: reduced ? 1 : 1 - ease((distance - 0.095) / 0.12),
-    };
-  }
-  // A single clipped live article retains native links, focus and text.
-  // Both edges of each strip are traced in reverse order for a closed path.
-  function strips(count, vertical, bounds) {
-    const front = [],
-      back = [];
-    const point = (a, b) =>
-      vertical ? a + "% " + b + "%" : b + "% " + a + "%";
-    for (let i = 0; i < count; i++) {
-      const [lo, hi] = bounds(i);
-      const u = (100 * i) / count,
-        v = (100 * (i + 1)) / count;
-      front.push(point(u, lo), point(v, lo));
-      back.push(point(u, hi), point(v, hi));
-    }
-    return "polygon(" + front.concat(back.reverse()).join(",") + ")";
-  }
-  // Every mask contracts around the same point. Offsets only develop
-  // between the two endpoints, so no detached fragments survive the fold.
-  function aperture(index, cut, entering) {
-    if (cut <= 0) return "none";
-    const d = entering ? 1 : -1;
-    const radius = 50 * (1 - cut);
-    if (index === 2) {
-      return "circle(" + 72 * (1 - cut) + "% at 50% 50%)";
-    }
-    if (index === 3) {
-      // Interleaved request and response packets feed into the center.
-      return strips(15, false, (i) => {
-        const offset =
-          d * (i % 2 ? 1 : -1) * Math.sin((cut * Math.PI) / 2) * radius * 0.92;
-        return [50 - radius + offset, 50 + radius + offset];
-      });
-    }
-    if (index === 4) {
-      // The chat waveform gradually narrows to its baseline.
-      return strips(61, true, (i) => {
-        const wave =
-          0.5 + 0.5 * Math.sin(i * 0.7 + d * cut * 5) * Math.cos(i * 0.31);
-        const amp = radius * (1 + cut * (wave * 2.4 - 1));
-        return [50 - amp, 50 + amp];
-      });
-    }
-    // Four staggered container layers slide together.
-    return strips(4, false, (i) => {
-      const offset = d * (i - 1.5) * radius * cut;
-      return [50 - radius + offset, 50 + radius + offset];
-    });
-  }
+
   function interpolate(a, b, t) {
     return {
       x: a.x + (b.x - a.x) * t,
@@ -160,33 +39,26 @@
       size: a.size + (b.size - a.size) * t,
     };
   }
-  function routeSignal(index, a, b, t, w, h) {
-    const origin = t < 0.5 ? a : b;
-    const distance = Math.min(t, 1 - t);
-    if (distance <= 0.09) return origin;
-    const center = fold(index, t);
-    const target = {
-      x: (0.5 + center.x) * w,
-      y: (0.5 + center.y) * h,
-      size: 1 + 0.15 * ease((distance - 0.36) / 0.14),
-    };
-    // Travel from the live marker to the center before the cut narrows.
-    if (distance >= 0.33) return target;
-    const u = (distance - 0.09) / 0.24;
-    const p = interpolate(origin, target, ease(u));
-    p.y -= Math.sin(Math.PI * u) ** 2 * h * 0.042;
+
+  // Travel and drawing sample the same continuous curve. Its slope is zero
+  // at each stop so a change in direction doesn't introduce a corner.
+  function routeSignal(index, a, b, t, width, height) {
+    const eased = t * t * (3 - 2 * t);
+    const p = interpolate(a, b, eased);
+    // The two anchors are on adjacent sheets. Keep the sheet translation
+    // linear and ease only the guide's movement relative to the viewport.
+    p.x += width * (t - eased);
+    const amplitude = Math.min(height * 0.032, width * 0.044);
+    const phase = Math.PI * t;
+    const arc = Math.sin(phase) ** 2;
+    const ripple =
+      0.85 * Math.sin(phase * 2 + index * 1.7) +
+      0.15 * Math.sin(phase * 4 - index);
+    p.y += amplitude * arc * ripple;
     return p;
   }
-  globalThis.FLIGHT = {
-    interpolate,
-    routeSignal,
-    passagePosition,
-    position,
-    station,
-    windowPose,
-    aperture,
-    camera,
-  };
+
+  globalThis.FLIGHT = { position, followPage, panel, interpolate, routeSignal };
 })();
 
 // Shared perspective field; only camera direction and depth change, never random seeds.
@@ -200,21 +72,19 @@ globalThis.FLIGHT.drawSpace = (
   speed,
   depth,
   reduced,
-  progress = current,
 ) => {
-  const view = globalThis.FLIGHT.camera(current + depth * 0.12, reduced);
-  if (reduced) speed = 0;
-  const travel = reduced ? 0 : progress * 1.25 + depth * 0.3;
-  const centerX = width * (0.5 + view.x);
-  const centerY = height * (0.43 + view.y);
+  if (reduced) {
+    speed = 0;
+    time = 0;
+  }
+  const travel = reduced ? 0 : depth * 0.3;
+  const centerX = width * 0.5;
+  const centerY = height * 0.43;
   const focal = 0.29;
   const fade = (value) => Math.max(0, Math.min(1, value));
   context.save();
-  context.translate(width / 2, height / 2);
-  context.rotate(view.bank);
-  context.translate(-width / 2, -height / 2);
   context.lineCap = "round";
-  const tail = speed * 0.16;
+  const tail = speed * 0.032;
   const color = "rgb(245,245,245)";
   context.strokeStyle = color;
   context.fillStyle = color;
@@ -226,22 +96,155 @@ globalThis.FLIGHT.drawSpace = (
       Math.min(0.75, 0.8 / distance);
     const sx = x * width * focal,
       sy = y * height * focal;
-    const px = centerX + sx / distance,
+    const px =
+        (((centerX +
+          sx / distance -
+          (reduced ? 0 : (current * width * 0.24) / distance)) %
+          width) +
+          width) %
+        width,
       py = centerY + sy / distance;
     const radius = 0.55 + (z % 1) ** 5 * 1.65;
-    context.globalAlpha = opacity * (0.55 + 0.35 * speed);
+    context.globalAlpha = opacity * (0.45 + 0.22 * speed);
     if (tail < 0.001) {
       context.fillRect(px - radius / 2, py - radius / 2, radius, radius);
     } else {
       context.lineWidth = radius;
       context.beginPath();
       context.moveTo(px, py);
-      context.lineTo(
-        centerX + sx / (distance + tail),
-        centerY + sy / (distance + tail),
-      );
+      context.lineTo(px + (width * tail) / (distance + 1), py);
       context.stroke();
     }
   }
   context.restore();
 };
+
+// The return flight has its own clock. Page positions only change at the
+// midpoint, when both spreads are fully hidden behind the star field.
+(() => {
+  function ramp(t, a, b) {
+    const u = Math.max(0, Math.min(1, (t - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  }
+
+  function returnPose(t, start, end, w, h) {
+    const launch = ramp(t, 0.06, 0.235);
+    const land = ramp(t, 0.73, 1);
+    const speed = ramp(t, 0.04, 0.32) * (1 - ramp(t, 0.65, 0.96));
+    const distance = ramp(t, 0.035, 0.965);
+    const bend = Math.sin(distance * Math.PI * 2);
+    const center = {
+      x: w * (0.5 + 0.092 * bend),
+      y: h * (0.47 - 0.075 * Math.sin(distance * Math.PI * 3)),
+      size: 0.88 + 0.57 * Math.sin(launch * Math.PI) - speed * 0.26,
+    };
+    const mix = FLIGHT.interpolate;
+    return {
+      point: mix(mix(start, center, launch), end, land),
+      distance,
+      speed,
+      bank: 0.23 * speed * bend,
+      field: ramp(t, 0, 0.19) * (1 - ramp(t, 0.76, 0.995)),
+      spread: 1 - ramp(t, 0, 0.16) + ramp(t, 0.8, 1),
+    };
+  }
+
+  // Project particles at two depths along the same ray. Long exposures get
+  // longer near the lens and contract as the camera brakes.
+  function drawReturn(ctx, pose, stars, images, w, h, compact) {
+    const { point, distance, speed, bank, field } = pose;
+    if (!field) return;
+    const unit = Math.min(w, h);
+    const span = Math.hypot(w, h);
+    ctx.save();
+    ctx.translate(point.x, point.y);
+    ctx.rotate(bank);
+    ctx.globalCompositeOperation = "lighter";
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, unit * 0.68);
+    glow.addColorStop(0, "#fffdf3b0");
+    glow.addColorStop(0.04, "#eeeae359");
+    glow.addColorStop(0.2, "#eae7de1c");
+    glow.addColorStop(1, "#eae7de00");
+    ctx.globalAlpha = field * (0.55 + 0.35 * speed);
+    ctx.fillStyle = glow;
+    ctx.fillRect(-unit, -unit, unit * 2, unit * 2);
+    // Anamorphic spill from the beacon brightens with acceleration.
+    ctx.save();
+    ctx.scale(1 + speed, 0.018);
+    ctx.globalAlpha = field * speed * 0.56;
+    ctx.fillRect(-unit, -unit, unit * 2, unit * 2);
+    ctx.restore();
+    ctx.strokeStyle = "#faf8f1";
+    ctx.lineCap = "round";
+    const count = compact ? 1 : 2;
+    for (let layer = 0; layer < count; layer++) {
+      for (const [x, y, z] of stars) {
+        const angle = x * 2.1 + layer * 1.83;
+        const radius = (0.055 + (y + 3) * 0.043) * span;
+        const depth = 0.08 + ((z + 16 + layer * 1.7 - distance * 14) % 4);
+        const scale = radius / depth;
+        const tail = radius / (depth + 0.002 + speed * (0.09 + (z % 1) * 0.18));
+        const dx = Math.cos(angle),
+          dy = Math.sin(angle);
+        const px = dx * scale,
+          py = dy * scale;
+        if (Math.abs(px) > span || Math.abs(py) > span) continue;
+        const light = field * ramp(depth, 4.07, 2.4) * ramp(depth, 0.08, 0.32);
+        ctx.globalAlpha = light * (0.12 + 0.56 * (z % 1) ** 3);
+        ctx.lineWidth = Math.max(0.48, Math.min(2.1, (0.45 + (z % 1)) / depth));
+        ctx.beginPath();
+        ctx.moveTo(dx * tail, dy * tail);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+      }
+    }
+
+    // Two twisting sheets of pinpoints echo the character wave on Home.
+    const columns = compact ? 62 : 104;
+    ctx.fillStyle = "#ede9e1";
+    for (let side = -1; side <= 1; side += 2) {
+      for (let i = 0; i < columns; i++) {
+        const depth = 0.17 + ((i / columns + 3 - distance * 2.4) % 1) * 3;
+        const a = 1.75 + 1.28 * depth + 3.6 * distance;
+        const radius = (span * 0.195) / depth;
+        const r = Math.min(2.5, 1.15 / depth);
+        const light = field * ramp(depth, 3.16, 1.46) * ramp(depth, 0.17, 0.5);
+        for (let j = -6; j <= 6; j++) {
+          const theta = a + j * (0.035 + 0.019 * Math.cos(4 * depth));
+          ctx.globalAlpha = light * (0.7 - 0.093 * Math.abs(j));
+          ctx.fillRect(
+            side * Math.cos(theta) * radius,
+            side * Math.sin(theta) * radius,
+            r,
+            r,
+          );
+        }
+      }
+    }
+    ctx.globalCompositeOperation = "source-over";
+    // Reverse order, far to near. Each miniature disappears past an edge,
+    // leaving the point of light unobstructed even on a portrait display.
+    for (let i = images.length - 1; i >= 0; i--) {
+      const image = images[i];
+      if (!image.naturalWidth) continue;
+      const pass = 0.245 + (0.595 * i) / Math.max(1, images.length - 1);
+      const depth = 1 + (pass - distance) * 7.7;
+      if (depth < 0.18 || depth > 2.9) continue;
+      const angle = i * 2.48 + 0.48;
+      const size = Math.min(unit * 0.37, w * 0.33) / depth;
+      ctx.save();
+      ctx.globalAlpha =
+        field * 0.9 * ramp(depth, 2.9, 1.35) * ramp(depth, 0.2, 0.74);
+      ctx.translate(
+        (Math.cos(angle) * w * 0.31) / depth,
+        (Math.sin(angle) * h * 0.34) / depth,
+      );
+      ctx.rotate(-bank + Math.sin(angle) * (depth - 1) * 0.2);
+      ctx.drawImage(image, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  Object.assign(globalThis.FLIGHT, { returnPose, drawReturn });
+})();

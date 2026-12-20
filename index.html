@@ -89,19 +89,21 @@
             <button
               type="button"
               class="signal-source"
-              aria-label="Send a pulse to all projects"
+              aria-label="Send a pulse to all projects or drag the guide to one"
             >
               <span>Drag to a project</span>
             </button>
           </div>
           <h1>Many worlds <span>within one mind.</span></h1>
           <p>
-            Scroll or use arrow keys &nbsp; · &nbsp;
+            <a href="#about" class="scroll-cue" aria-label="Scroll to About"
+              >Scroll <span aria-hidden="true">⟶</span></a
+            >
             <a href="#projects" class="direct-work">Go to projects ↗</a>
           </p>
         </div>
       </section>
-      <section id="about">
+      <section id="about" class="paper">
         <div class="hold">
           <div class="about-content">
             <header class="about-introduction">
@@ -110,7 +112,7 @@
                   src="assets/about-portrait.webp"
                   width="960"
                   height="1200"
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                   alt="Portrait of Houssam El Mossaid Idrissi"
                 />
@@ -118,7 +120,7 @@
               <h2 class="about-name" aria-label="Houssam El Mossaid Idrissi">
                 <span class="about-name-first" aria-hidden="true">Houssam</span>
                 <span class="about-name-last" aria-hidden="true"
-                  ><i class="signal-stop"></i>El Mossaid Idrissi</span
+                  >El Mossaid Idrissi</span
                 >
               </h2>
             </header>
@@ -155,20 +157,20 @@
           </div>
         </div>
       </section>
-      <section id="projects">
+      <section id="projects" class="paper">
         <div class="hold project-preview">
           <article class="project-window">
-            <img
-              class="window-art"
-              alt=""
-              src="assets/geodispatch.webp"
-              decoding="async"
-            />
+            <figure class="window-figure" data-number="01">
+              <img
+                class="window-art"
+                alt="An ambulance follows a mountain road toward an emergency marker."
+                src="assets/geodispatch.webp"
+                decoding="async"
+              />
+              <figcaption>From sensor alert to incident map</figcaption>
+            </figure>
             <div class="window-copy">
-              <p class="project-number">
-                <span>01<i class="signal-stop" aria-hidden="true"></i></span>
-                Disaster response
-              </p>
+              <p class="project-number">Disaster response</p>
               <h2>GeoDispatch</h2>
               <p class="project-description">
                 GeoDispatch is an app for emergency teams. It maps disaster
@@ -196,17 +198,17 @@
       <section id="webserv">
         <div class="hold project-preview">
           <article class="project-window">
-            <img
-              class="window-art"
-              alt=""
-              src="assets/webserv.webp"
-              decoding="async"
-            />
+            <figure class="window-figure" data-number="02">
+              <img
+                class="window-art"
+                alt="A browser window connected to a server by an Ethernet cable."
+                src="assets/webserv.webp"
+                decoding="async"
+              />
+              <figcaption>From browser request to web page</figcaption>
+            </figure>
             <div class="window-copy">
-              <p class="project-number">
-                <span>02<i class="signal-stop" aria-hidden="true"></i></span>
-                Web server
-              </p>
+              <p class="project-number">Web server</p>
               <h2>Webserv</h2>
               <p class="project-description">
                 Webserv is a web server. When you click a link, it finds the
@@ -234,17 +236,17 @@
       <section id="ft-irc">
         <div class="hold project-preview">
           <article class="project-window">
-            <img
-              class="window-art"
-              alt=""
-              src="assets/ft-irc.webp"
-              decoding="async"
-            />
+            <figure class="window-figure" data-number="03">
+              <img
+                class="window-art"
+                alt="A small robot replies to a message in a chat channel."
+                src="assets/ft-irc.webp"
+                decoding="async"
+              />
+              <figcaption>From chat command to bot reply</figcaption>
+            </figure>
             <div class="window-copy">
-              <p class="project-number">
-                <span>03<i class="signal-stop" aria-hidden="true"></i></span>
-                Group chat
-              </p>
+              <p class="project-number">Group chat</p>
               <h2>ft_irc</h2>
               <p class="project-description">
                 ft_irc is a chat server for group and private conversations. Its
@@ -267,20 +269,20 @@
           </article>
         </div>
       </section>
-      <section id="inception">
+      <section id="inception" class="paper">
         <div class="hold project-preview">
           <article class="project-window">
-            <img
-              class="window-art"
-              alt=""
-              src="assets/inception.webp"
-              decoding="async"
-            />
+            <figure class="window-figure" data-number="04">
+              <img
+                class="window-art"
+                alt="Stacked containers hold a security lock, a WordPress page and a database."
+                src="assets/inception.webp"
+                decoding="async"
+              />
+              <figcaption>From web server to database</figcaption>
+            </figure>
             <div class="window-copy">
-              <p class="project-number">
-                <span>04<i class="signal-stop" aria-hidden="true"></i></span>
-                Website hosting
-              </p>
+              <p class="project-number">Website hosting</p>
               <h2>Inception</h2>
               <p class="project-description">
                 Inception is a way to host a WordPress website. It keeps posts
@@ -322,11 +324,10 @@
         </div>
       </section>
     </main>
+    <button id="skip-return" type="button" hidden>
+      Skip <span aria-hidden="true">→</span>
+    </button>
     <nav id="project-picker" aria-label="Jump to a project" hidden></nav>
-    <div id="origin-passage" aria-hidden="true" hidden>
-      <span class="passage-plane passage-left"></span>
-      <span class="passage-plane passage-right"></span>
-    </div>
     <div id="inside" role="dialog" aria-modal="true" aria-label="GeoDispatch">
       <button id="back" type="button" aria-keyshortcuts="Escape">
         <svg
@@ -420,7 +421,117 @@
       </div>
     </div>
     <canvas id="signal-trail" aria-hidden="true"></canvas>
-    <div id="signal-beacon" aria-hidden="true"></div>
+    <div id="signal-beacon" aria-hidden="true">
+      <svg
+        viewBox="-68 -48 136 96"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <linearGradient id="alloy" x1="0" y1="0" x2=".3" y2="1">
+            <stop stop-color="#fffef8" />
+            <stop offset=".28" stop-color="#e6e5df" />
+            <stop offset=".68" stop-color="#b9b8b5" />
+            <stop offset=".87" stop-color="#7c7d7d" />
+            <stop offset="1" stop-color="#f6f3ec" />
+          </linearGradient>
+          <linearGradient id="visor" x2=".15" y2="1">
+            <stop stop-color="#4d5052" />
+            <stop offset=".42" stop-color="#101112" />
+            <stop offset="1" stop-color="#060607" />
+          </linearGradient>
+          <g
+            id="fin"
+            stroke="#101010"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          >
+            <path d="M19 6 56 -1 45 15 23 14Z" fill="url(#alloy)" />
+            <path d="M19 3 64 -23 54 2 24 10Z" fill="#eae9e4" />
+            <path d="M64 -23 42 0 24 10" fill="#888" stroke-width="1" />
+            <path d="M64 -23 54 2 42 0Z" fill="url(#alloy)" />
+            <path d="M35 7 47 4 43 9 34 11Z" fill="#353638" stroke="none" />
+          </g>
+        </defs>
+        <g class="pilot">
+          <g class="wing"><use href="#fin" /></g>
+          <g transform="scale(-1,1)">
+            <g class="wing"><use href="#fin" /></g>
+          </g>
+          <path d="M-5 -18 -10 -31" stroke="#171717" stroke-width="5" />
+          <path d="M-5 -18 -10 -31" stroke="#e4e3de" stroke-width="2" />
+          <circle
+            class="receiver"
+            cx="-11"
+            cy="-33"
+            r="4.5"
+            stroke="#151515"
+            stroke-width="1.8"
+            fill="url(#alloy)"
+          />
+          <path
+            d="M-13 15 Q-9 31 0 32 Q9 31 13 15"
+            fill="url(#alloy)"
+            stroke="#111"
+            stroke-width="2"
+          />
+          <rect
+            x="-34"
+            y="-7"
+            width="68"
+            height="19"
+            rx="8"
+            stroke="#111"
+            stroke-width="2"
+            fill="url(#alloy)"
+          />
+          <path
+            d="M-30 4Q-31 -23 0 -23T30 4 Q29 25 0 25T-30 4Z"
+            fill="url(#alloy)"
+            stroke="#121212"
+            stroke-width="2"
+          />
+          <path
+            d="M-24 -10Q-18 -21 2 -20"
+            stroke="white"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <g class="face">
+            <rect
+              x="-24"
+              y="-13.5"
+              width="48"
+              height="33"
+              rx="16"
+              fill="url(#visor)"
+              stroke="#f3f2ec"
+              stroke-width="1.4"
+            />
+            <path
+              d="M-19 -4Q-16 -10 -6 -10"
+              stroke="#737579"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+            <g class="eyes" fill="#fffef6">
+              <rect x="-12" y="-4" width="6.5" height="14" rx="3.25" />
+              <rect x="5.5" y="-4" width="6.5" height="14" rx="3.25" />
+            </g>
+          </g>
+          <g fill="url(#alloy)" stroke="#131313" stroke-width="1.8">
+            <ellipse
+              cx="-21"
+              cy="24"
+              rx="5.8"
+              ry="8"
+              transform="rotate(32 -21 24)"
+            />
+            <ellipse class="wand" cx="21" cy="24" rx="5.8" ry="8" />
+          </g>
+        </g>
+      </svg>
+    </div>
     <script src="projects.js"></script>
     <script src="components.js"></script>
     <script src="component-art.js"></script>
@@ -428,6 +539,8 @@
     <script src="vendor/lenis.min.js"></script>
     <script src="journey.js"></script>
     <script src="flight.js"></script>
+    <script src="jumps.js"></script>
+    <script src="handoff.js"></script>
     <script src="navigation.js"></script>
     <script src="signals.js"></script>
     <script src="script.js"></script>

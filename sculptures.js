@@ -132,7 +132,7 @@ function inspect(view, ctx, rect, time) {
         if (o.isMesh) o.geometry.dispose();
       });
     }
-    assembly = createSystem(slug);
+    assembly = createSystem(slug, !stage.closest(".paper"));
     studio.add(assembly.group);
   }
   const { group, parts, links } = assembly;

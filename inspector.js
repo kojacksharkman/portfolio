@@ -77,7 +77,7 @@ function drawComponentMarkers(records, context) {
   const blend = calm.matches ? 1 : 1 - Math.exp(-elapsed / 85);
   layout.time = now;
   context.save();
-  context.font = (compact ? "9px" : "11px") + " Archivo, sans-serif";
+  context.font = `500 ${compact ? 10 : bounds.width > 1100 ? 14 : 12}px Archivo, sans-serif`;
   context.textAlign = "left";
   context.textBaseline = "middle";
   const occupied = [],

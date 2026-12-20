@@ -1,106 +1,136 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import "../flight.js";
-const { position, station, camera } = globalThis.FLIGHT;
-// A long journey must remain monotonic, bounded and continuous at every border.
-let previous = 0;
-for (let px = 0; px <= 14000; px += 4) {
-  const next = position(px, 1980, 7);
-  assert.ok(next >= previous && next >= 0 && next <= 6);
-  previous = next;
-}
-for (let step = 1; step < 6; step++) {
-  for (const key of ["x", "y", "bank"])
-    assert.ok(
-      Math.abs(camera(step - 1e-5)[key] - camera(step + 1e-5)[key]) < 1e-6,
-    );
-}
-for (let current = 0; current <= 6; current += 0.01) {
-  const samples = Array.from({ length: 7 }, (_, i) => station(i, current));
-  assert.ok(
-    samples.reduce((sum, pose) => sum + pose.alpha, 0) > 0.85,
-    "No blank gaps between dimensions",
-  );
-  assert.ok(
-    samples.filter((pose) => pose.textAlpha > 0.01).length <= 1,
-    "Project copy must not overlap during travel",
-  );
-  for (const pose of samples) {
-    assert.ok(Object.values(pose).every(Number.isFinite));
-    assert.ok(
-      pose.alpha >= 0 &&
-        pose.alpha <= 1 &&
-        pose.scale >= 0.48 &&
-        pose.scale <= 1.22,
-    );
+import "../jumps.js";
+import "../handoff.js";
+const { position, panel, routeSignal, followPage } = globalThis.FLIGHT;
+
+// No gaps, overlays or restarts on reversal. The two visible pieces of
+// the strip always occupy exactly one viewport, even at fractional stops.
+for (const spacing of [368, 549, 1240]) {
+  let previous = 0;
+  for (let pixel = -3; pixel <= 6 * spacing + 4; pixel += 3) {
+    const progress = position(pixel, spacing, 7);
+    assert.ok(progress >= previous && progress >= 0 && progress <= 6);
+    previous = progress;
+    const indices = Array.from({ length: 7 }, (_, i) => i);
+    const visible = indices
+      .map((i) => panel(i, progress))
+      .filter((p) => p.visible);
+    assert.ok(visible.length === 1 || visible.length === 2);
+    const width = visible.reduce((sum, p) => sum + 1 - Math.abs(p.left), 0);
+    assert.ok(Math.abs(1 - width) < 1e-10);
+    if (visible.length === 2)
+      assert.ok(Math.abs(visible[0].left + 1 - visible[1].left) < 1e-10);
+    const reduced = indices
+      .map((i) => panel(i, progress, true))
+      .filter((p) => p.visible);
+    assert.deepEqual(reduced, [{ visible: true, left: 0, drift: 0 }]);
   }
 }
-// Only the star remains at the shared midpoint of two projects. At rest the
-// current one is fully legible even after arriving from the other direction.
-for (let i = 2; i <= 5; i++) {
-  const atRest = FLIGHT.windowPose(i, i);
-  assert.equal(atRest.alpha, 1);
-  assert.equal(atRest.copy, 1);
-  assert.equal(atRest.scale, 1);
-  assert.equal(FLIGHT.aperture(i, atRest.cut, true), "none");
-  const still = FLIGHT.windowPose(i, i - 0.3, true);
-  assert.ok(!still.peel && !still.x && !still.yaw && still.scale === 1);
-  if (i === 5) continue;
-  for (let k = 0; k <= 100; k++) {
-    const left = FLIGHT.windowPose(i, i + k / 100);
-    const right = FLIGHT.windowPose(i + 1, i + k / 100);
-    assert.equal(left.copy * right.copy, 0);
-    assert.equal(left.alpha * right.alpha, 0, "No overlapping fragments");
-    if (k < 39 || k > 61) assert.ok(left.alpha + right.alpha > 0.98);
-    if (k === 50) assert.equal(left.alpha + right.alpha, 0);
-    if (k >= 33 && k <= 67) {
-      const star = FLIGHT.routeSignal(i, null, null, i + k / 100 - i, 100, 100);
-      assert.ok(star.size >= 1, "The star carries the transition");
-      for (const card of [left, right]) {
-        assert.ok(Math.abs(50 + card.x - star.x) < 1e-6);
-        assert.ok(Math.abs(50 + card.y - star.y) < 1e-6);
+for (let i = 0; i < 7; i++) {
+  assert.equal(position(i * 540, 540, 7), i);
+  assert.deepEqual(panel(i, i), { visible: true, left: 0, drift: 0 });
+  const positions = Array.from({ length: 201 }, (_, k) => i - 1 + k / 100);
+  const poses = positions.map((p) => panel(i, p));
+  assert.deepEqual(
+    poses,
+    positions
+      .reverse()
+      .map((p) => panel(i, p))
+      .reverse(),
+  );
+  for (let k = 1; k < poses.length; k++) {
+    assert.ok(Math.abs(poses[k].drift - poses[k - 1].drift) < 0.016);
+  }
+}
+
+// The strip and guide use the same time-based response, including after
+// a direction change. Neither should overshoot when the input stops.
+for (const hz of [30, 60, 120]) {
+  const dt = 1000 / hz;
+  for (const spacing of [549, 1238]) {
+    let current = 0;
+    for (const target of [spacing, 0, spacing * 0.1]) {
+      for (let j = 0; j < hz * 1.5; j++) {
+        const next = followPage(current, target, spacing, dt);
+        assert.ok(
+          next >= Math.min(current, target) &&
+            next <= Math.max(current, target),
+        );
+        assert.ok(Math.abs(next - current) <= (2.83 * spacing) / hz);
+        current = next;
       }
+      assert.equal(current, target);
+    }
+    const mid = followPage(0, spacing, spacing, dt);
+    assert.ok(followPage(mid, 0, spacing, dt) < mid);
+  }
+}
+
+// In screen coordinates the guide follows the curve while the chapter
+// beneath it travels left by exactly one screen width.
+for (const [width, height] of [
+  [320, 568],
+  [1440, 900],
+]) {
+  for (let i = 0; i < 6; i++) {
+    const a = { x: 0.21 * width, y: 0.32 * height, size: 1 };
+    const b = { x: 0.52 * width, y: 0.15 * height, size: 0.6 };
+    const point = (t) =>
+      routeSignal(
+        i,
+        { ...a, x: a.x - t * width },
+        { ...b, x: b.x + (1 - t) * width },
+        t,
+        width,
+        height,
+      );
+    assert.deepEqual(point(0), a);
+    assert.ok(Math.abs(point(0.001).x - a.x) < width * 0.000002);
+    assert.ok(Math.abs(point(0.999).x - b.x) < width * 0.000002);
+    assert.ok(Math.hypot(point(1).x - b.x, point(1).y - b.y) < 1e-8);
+    for (let k = 1; k <= 200; k++) {
+      const u = point((k - 1) / 200),
+        v = point(k / 200);
+      assert.ok(Math.hypot(v.x - u.x, v.y - u.y) < 0.006 * width);
+      assert.ok(v.x >= u.x);
     }
   }
 }
-for (const entering of [true, false]) {
-  const masks = [2, 3, 4, 5].map((i) => FLIGHT.aperture(i, 0.5, entering));
-  assert.equal(new Set(masks).size, 4);
-  for (const mask of masks) assert.doesNotMatch(mask, /NaN|Infinity/);
-}
-for (let i = 2; i <= 5; i++) {
-  const samples = Array.from({ length: 201 }, (_, k) => i - 1 + k * 0.01);
-  const poses = samples.map((n) => FLIGHT.windowPose(i, n));
-  assert.deepEqual(
-    poses,
-    [...samples]
-      .reverse()
-      .map((n) => FLIGHT.windowPose(i, n))
-      .reverse(),
-  );
-  for (const [k, pose] of poses.entries()) {
-    assert.ok(Object.values(pose).every(Number.isFinite));
-    assert.equal(pose.cut * pose.copy, 0, "Never slice through readable text");
-    if (k)
-      assert.ok(
-        Math.hypot(pose.x - poses[k - 1].x, pose.y - poses[k - 1].y) < 3,
-      );
+
+// Contact and Home share one beacon. The hidden midpoint is safe for swapping
+// the underlying spreads, including on narrow screens.
+for (const [w, h] of [
+  [390, 844],
+  [1440, 900],
+]) {
+  const from = { x: w * 0.5, y: h * 0.31, size: 0.88 };
+  const to = { x: w * 0.24, y: h * 0.34, size: 1 };
+  const pose = (t) => globalThis.FLIGHT.returnPose(t, from, to, w, h);
+  let previous = pose(0);
+  assert.deepEqual(previous.point, from);
+  for (let i = 0; i <= 240; i++) {
+    const t = i / 240;
+    const frame = pose(t);
+    assert.ok(frame.distance >= previous.distance);
+    assert.ok(frame.spread >= 0 && frame.spread <= 1);
+    if (t >= 0.2 && t <= 0.75) assert.equal(frame.spread, 0);
+    assert.ok(
+      Math.hypot(
+        frame.point.x - previous.point.x,
+        frame.point.y - previous.point.y,
+      ) <
+        0.02 * Math.max(w, h),
+    );
+    previous = frame;
   }
-}
-// One screen of scrolling should advance most of a project, without a dead zone.
-assert.ok(position(900, 1080, 7) >= 0.75);
-assert.ok(position(100, 1080, 7) > 0.08);
-// Direction is not an input: returning to the same position produces the same view.
-for (let i = 0; i < 7; i++) {
-  for (const key of Object.keys(station(i, i)))
-    assert.ok(station(i, i)[key] === station(i, i, true)[key]);
-  const points = [i - 0.8, i - 0.3, i, i + 0.3, i + 0.8];
-  const forward = points.map((p) => station(i, p));
-  const backward = [...points]
-    .reverse()
-    .map((p) => station(i, p))
-    .reverse();
-  assert.deepEqual(forward, backward);
+  assert.ok(
+    Math.hypot(previous.point.x - to.x, previous.point.y - to.y) < 1e-8,
+  );
+  assert.equal(previous.point.size, 1);
+  assert.equal(previous.field, 0);
+  assert.equal(previous.spread, 1);
 }
 
 // Reduced motion keeps the perspective field still even while the document scrolls.
@@ -142,50 +172,57 @@ console.log(
   "Motion continuity, bounds, reversibility and reduced-motion contracts pass.",
 );
 
-// Every leg starts at the outgoing light, passes continuously through
-// the fold and lands on the incoming marker, even with different layouts.
+// Long links can swap the real scene only while the strip is invisible.
+// Its dock changes at the swap. That must not change the guide's position.
 for (const [w, h] of [
-  [375, 740],
+  [390, 844],
   [1440, 900],
 ]) {
-  const a = { x: 0.28 * w, y: 0.32 * h, size: 1 },
-    b = { x: 0.15 * w, y: 0.25 * h, size: 0.34 };
-  for (let i = 0; i < 6; i++) {
-    const point = (t) => FLIGHT.routeSignal(i, a, b, t, w, h);
-    assert.deepEqual(point(0), a);
-    assert.deepEqual(point(1), b);
-    assert.deepEqual(point(0.5), { x: w / 2, y: h / 2, size: 1.15 });
-    for (let k = 1; k <= 200; k++) {
-      const u = point((k - 1) / 200),
-        v = point(k / 200);
-      assert.ok(Math.hypot(v.x - u.x, v.y - u.y) < 0.02 * Math.max(w, h));
-    }
+  const start = { x: w * 0.46, y: h * 0.31, size: 1 };
+  const aim = { x: w * 0.8, y: h * 0.65, size: 0.56 };
+  const end = { x: w * 0.33, y: h * 0.08, size: 0.58 };
+  const { jumpPose, jumpVisibility } = globalThis.FLIGHT;
+  const sample = (t) => jumpPose(t, start, aim, t < 0.38 ? start : end, w, h);
+  assert.deepEqual(sample(0).pilot, start);
+  assert.equal(jumpVisibility(0), 1);
+  assert.equal(jumpVisibility(1), 1);
+  assert.equal(jumpVisibility(0.38), 0);
+  let previous = start;
+  for (let i = 1; i <= 500; i++) {
+    const t = i / 500;
+    const { pilot, energy } = sample(t);
+    assert.ok(
+      energy >= 0 &&
+        energy <= 1 &&
+        jumpVisibility(t) >= 0 &&
+        jumpVisibility(t) <= 1,
+    );
+    assert.ok(
+      Math.hypot(pilot.x - previous.x, pilot.y - previous.y) <
+        Math.max(w, h) * 0.015,
+    );
+    assert.ok(pilot.size > 0);
+    previous = pilot;
   }
+  assert.ok(Math.hypot(previous.x - end.x, previous.y - end.y) < 1e-7);
+  assert.equal(sample(1).energy, 0);
 }
-// A shortcut skips whole sections with the same light on both sides.
-for (const [start, end] of [
-  [0, 2],
-  [1, 5],
-  [5, 2],
-  [6, 0],
-]) {
-  const direction = Math.sign(end - start);
-  const point = (n, phase, progress) =>
-    FLIGHT.passagePosition(n, { phase, progress, direction });
-  assert.equal(point(start, "departing", 0), start);
-  assert.equal(point(end, "arriving", 1), end);
-  for (const position of [
-    point(start, "departing", 1),
-    point(start, "covered", 0),
-    point(end, "arriving", 0),
-  ]) {
-    const i = Math.floor(position);
-    assert.equal(position - i, 0.5);
-    assert.deepEqual(FLIGHT.routeSignal(i, null, null, 0.5, 400, 800), {
-      x: 200,
-      y: 400,
-      size: 1.15,
-    });
+
+// A parked component should be identical on either side of a scroll stop.
+const pose = FLIGHT.componentPose;
+assert.deepEqual(pose(0).from, pose(1).to);
+assert.equal(pose(0).power, 0);
+assert.equal(pose(1).power, 0);
+for (let i = 0; i <= 200; i++) {
+  const t = i / 200;
+  const { from, to, power } = pose(t);
+  assert.ok(power >= 0 && power <= 1);
+  assert.ok(from.alpha + to.alpha >= 1 - 1e-8);
+  assert.ok(Math.abs(from.alpha - pose(1 - t).to.alpha) < 1e-8);
+  for (const part of [from, to]) {
+    assert.ok(part.scale > 0 && part.scale <= 1);
+    assert.ok(part.x >= 0.47 * part.scale && part.x <= 1 - 0.47 * part.scale);
+    assert.ok(part.y >= 0.43 * part.scale && part.y <= 1 - 0.43 * part.scale);
   }
 }
 

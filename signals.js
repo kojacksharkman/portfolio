@@ -86,9 +86,10 @@ globalThis.createSignalMap = (root, shortcuts) => {
   });
   function track(e) {
     if (drag != null && e.pointerId !== drag) return;
-    pointer = { x: e.clientX, y: e.clientY };
+    const bounds = root.getBoundingClientRect();
+    pointer = { x: e.clientX - bounds.left, y: e.clientY - bounds.top };
     const hit = document
-      .elementFromPoint(pointer.x, pointer.y)
+      .elementFromPoint(e.clientX, e.clientY)
       ?.closest("#signal-map a");
     highlight(
       nodes.find(
@@ -126,10 +127,12 @@ globalThis.createSignalMap = (root, shortcuts) => {
   }
   source.addEventListener("lostpointercapture", release);
   source.addEventListener("pointerup", release);
-  source.addEventListener("click", () => {
-    if (JOURNEY.status.returning) return;
+  function sendPulse() {
     pulse = 0;
     dirty = true;
+  }
+  source.addEventListener("click", () => {
+    sendPulse();
     if (matchMedia("(prefers-reduced-motion: reduce)").matches)
       nodes[0].a.focus();
   });
@@ -150,24 +153,99 @@ globalThis.createSignalMap = (root, shortcuts) => {
     ctx.drawImage(sprite, px - r, py - r, 2 * r, 2 * r);
   }
 
-  // Twist a sheet of filaments through a movable focus. Every outgoing
-  // branch ends at the actual anchor, including at narrow aspect ratios.
+  // A sheet of type collapses into the source. When a link is in focus,
+  // unfold the same marks into its index, even while the guide is being dragged.
+  const glyphs = "01+./:=<>#";
+  const atlas = document.createElement("canvas");
+  atlas.width = glyphs.length * 32;
+  atlas.height = 32;
+  const type = atlas.getContext("2d");
+  type.fillStyle = "#fff";
+  type.font = "500 28px monospace";
+  type.textAlign = "center";
+  glyphs.split("").forEach((glyph, i) => type.fillText(glyph, i * 32 + 16, 25));
+
+  // Sample each number once. No font measurements or pixel reads during travel.
+  const stamp = document.createElement("canvas");
+  stamp.width = 36;
+  stamp.height = 22;
+  const ink = stamp.getContext("2d", { willReadFrequently: true });
+  ink.textAlign = "center";
+  ink.font = "900 27px Arial, sans-serif";
+  const indices = nodes.map((_, i) => {
+    ink.clearRect(0, 0, 36, 22);
+    ink.fillText(String(i + 1).padStart(2, "0"), 18, 21);
+    return ink.getImageData(0, 0, 36, 22).data;
+  });
+  let reveal = 0;
+  let index = -1;
+  function weave(t, mix, light) {
+    const target = nodes.indexOf(selected);
+    if (target !== -1) index = target;
+    reveal += mix * ((target === -1 ? 0 : 1) - reveal);
+    const mask = indices[index];
+    // On phones the ribbon descends from above. Keep the symbols clear
+    // of the links, and leave the space below the guide for the drag hint.
+    const vertical = w / h < 1.08;
+    const columns = light || vertical || w < 800 ? 36 : 54;
+    const height = vertical ? Math.min(w * 0.16, originY * 0.31) : h * 0.175;
+    const pitch = vertical
+      ? Math.min(w * 0.0105, originY / 32)
+      : Math.min(originX / 46, height / 12);
+    const size = Math.min(
+      15,
+      Math.max(8, ((vertical ? originY : originX) / columns) * 1.1),
+    );
+    const turn = t * 0.57;
+    const anchorX = vertical ? originX * 0.95 : originX * 0.43;
+    const anchorY = vertical ? originY * 0.54 : originY;
+    for (let i = 0; i < columns; i++) {
+      const u = i / columns;
+      const bend = u * u * (3 - 2 * u);
+      const taper = 1 - u * u;
+      const phase = u * 6.7 - turn;
+      const axis = vertical
+        ? originX + (x - originX) * bend
+        : originY + (y - originY) * bend;
+      const col = Math.floor(u * 36);
+      const tx = anchorX + (u - 0.5) * 36 * pitch;
+      for (let j = 0; j < 22; j++) {
+        const lane = j / 21 - 0.5;
+        const twist = phase + lane * 3.7;
+        const depth = (1 + Math.cos(twist)) / 2;
+        const wave =
+          0.59 * Math.sin(twist) +
+          1.1 * lane +
+          0.25 * Math.sin(phase * 1.6 - lane * 2.4 + turn);
+        const along =
+          (vertical ? y : x) * u +
+          lane * height * 0.22 * taper * Math.sin(phase);
+        const across = axis + height * taper * wave;
+        const px = vertical ? across : along;
+        const py = vertical ? along : across;
+        const mark = mask ? mask[(j * 36 + col) * 4 + 3] / 255 : 0;
+        const scale = size * (0.62 + 0.55 * depth) * (1 - 0.55 * u * u);
+        const s = scale + (pitch * 1.2 - scale) * reveal;
+        const sx = px + (tx - px) * reveal - s / 2;
+        const sy = py + (anchorY + (j - 10.5) * pitch - py) * reveal - s / 2;
+        const glyph = (i * 29 + j * 17 + i * j) % glyphs.length;
+        const ridge = (0.13 + 0.78 * depth ** 2) * (0.5 + 0.5 * taper);
+        ctx.globalAlpha = ridge * (1 - reveal) + (0.05 + mark * 0.95) * reveal;
+        ctx.drawImage(atlas, glyph * 32, 0, 32, 32, sx, sy, s, s);
+      }
+    }
+  }
+
+  // Each branch terminates at the actual anchor, even on narrow screens.
   function stream(node, t, light) {
-    const incoming = !node;
-    const startX = incoming ? -40 : x,
-      endX = incoming ? x : node.x;
-    const startY = incoming ? h * 0.255 : y,
-      endY = incoming ? y : node.y;
-    const span = endX - startX;
-    const count = incoming ? (light ? 42 : 78) : light ? 11 : 20;
+    const span = node.x - x;
+    const count = light ? 11 : 20;
     const steps = light ? 44 : 76;
-    const power = incoming ? 1 : node.intensity;
-    const strength = incoming
-      ? Math.min(h * 0.178, w * 0.175)
-      : Math.min(h * 0.042, Math.abs(span) * 0.12);
-    const phase = incoming ? t * 0.48 : t * 0.65 + node.y * 0.012;
+    const power = node.intensity;
+    const strength = Math.min(h * 0.042, Math.abs(span) * 0.12);
+    const phase = t * 0.65 + node.y * 0.012;
     const focus = pointer && drag == null ? clamp(pointer.x / w) - 0.5 : 0;
-    ctx.strokeStyle = "#f3f6ff";
+    ctx.strokeStyle = "#f1f0ed";
     for (let i = 0; i < count; i++) {
       const lane = (2 * i) / (count - 1) - 1;
       const twist = lane * 2.4 + phase;
@@ -177,11 +255,11 @@ globalThis.createSignalMap = (root, shortcuts) => {
       for (let j = 0; j <= steps; j++) {
         const u = j / steps;
         const bend = u * u * (3 - 2 * u);
-        const amp = incoming ? 1 - u * u : 4 * u * (1 - u);
-        const px = startX + span * u;
+        const amp = 4 * u * (1 - u);
+        const px = x + span * u;
         const py =
-          startY +
-          (endY - startY) * bend +
+          y +
+          (node.y - y) * bend +
           strength *
             amp *
             (0.58 * Math.sin(u * 7 + twist) +
@@ -198,10 +276,10 @@ globalThis.createSignalMap = (root, shortcuts) => {
       ctx.lineWidth = 0.58 + flicker * 0.55;
       ctx.stroke();
     }
-    if (!incoming && pulse >= 0) {
+    if (pulse >= 0) {
       glow(
-        startX + span * pulse,
-        startY + (endY - startY) * pulse * pulse * (3 - 2 * pulse),
+        x + span * pulse,
+        y + (node.y - y) * pulse * pulse * (3 - 2 * pulse),
         24,
         0.96,
       );
@@ -213,11 +291,12 @@ globalThis.createSignalMap = (root, shortcuts) => {
     wasStill = still;
     dirty = false;
     if (still) t = 0;
-    const mix = locked
-      ? 0
-      : still || !dt
-        ? 1
-        : 1 - Math.exp(-dt / (drag != null ? 32 : 175));
+    const mix =
+      locked && drag == null
+        ? 0
+        : still || !dt
+          ? 1
+          : 1 - Math.exp(-dt / (drag != null ? 32 : 175));
     const steer = pointer ? (drag != null ? 1 : still ? 0 : 0.12) : 0;
     x += mix * (originX + ((pointer?.x ?? originX) - originX) * steer - x);
     y += mix * (originY + ((pointer?.y ?? originY) - originY) * steer - y);
@@ -225,7 +304,7 @@ globalThis.createSignalMap = (root, shortcuts) => {
       "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)";
     ctx.clearRect(0, 0, w, h);
     ctx.globalCompositeOperation = "lighter";
-    stream(null, t, light);
+    weave(t, locked || still || !dt ? mix : 1 - Math.exp(-dt / 95), light);
     for (const node of nodes) {
       node.intensity +=
         mix * ((node === selected ? 1 : selected ? 0 : 0.36) - node.intensity);
@@ -244,27 +323,37 @@ globalThis.createSignalMap = (root, shortcuts) => {
     }
     ctx.globalAlpha = 1;
   }
-  function destination(target) {
-    const node = nodes.find((n) => n.a.hash === "#" + target.id);
-    const bounds = root.getBoundingClientRect();
-    return { x: bounds.left + node.x, y: bounds.top + node.y, size: 0.65 };
-  }
-  // Park the source only once Home has faded. A drag should not leave
+  // Reset the source once Home leaves the viewport. A drag should not leave
   // the source resting on top of a link on the next visit.
   function park() {
-    if (x === originX && y === originY) return;
+    if (x === originX && y === originY && !reveal && !selected) return;
+    highlight(null);
+    reveal = 0;
     x = originX;
     y = originY;
+    source.style.transform =
+      "translate3d(" + x + "px," + y + "px,0) translate(-50%,-50%)";
     pointer = null;
     pulse = -1;
     dirty = true;
   }
-  return { draw, destination, park };
+  return {
+    draw,
+    park,
+    sendPulse,
+    atlas,
+    get gaze() {
+      return selected || pointer;
+    },
+    get origin() {
+      return { x: originX, y: originY, size: 1 };
+    },
+  };
 };
 
-// The beacon stays outside the fading panels. Only its recent positions
+// The guide travels independently of the panels. Only its recent positions
 // generate a trail, so it cannot appear from an unrelated edge of the screen.
-globalThis.createGuide = (stages, map) => {
+globalThis.createGuide = (stages) => {
   const beacon = document.getElementById("signal-beacon");
   const trail = document.getElementById("signal-trail");
   const ink = trail.getContext("2d");
@@ -272,11 +361,9 @@ globalThis.createGuide = (stages, map) => {
   const stops = stages.map(({ panel }) =>
     panel.querySelector(".signal-source,.signal-stop"),
   );
+  const face = beacon.querySelector(".face");
   const history = [];
   let previous,
-    jump,
-    departure,
-    node,
     painted = false;
   const mix = FLIGHT.interpolate;
 
@@ -297,28 +384,54 @@ globalThis.createGuide = (stages, map) => {
       i === 0 ? 1 : i === 1 ? 0.68 : i === stops.length - 1 ? 0.88 : 0.58;
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, size };
   }
-  function atPage(state, still, branch) {
-    const i = Math.floor(state),
-      t = state - i;
+  // The line is part of the landscape. Dashes ahead of the guide turn
+  // solid under it. Adjacent spans meet exactly at each chapter marker.
+  function atPage(state, still, ctx, opacity) {
     if (still) return dock(Math.round(state));
-    const a = t < 0.5 ? (branch ?? dock(i)) : null;
-    const b = t >= 0.5 ? dock(i + 1) : null;
-    return FLIGHT.routeSignal(i, a, b, t, innerWidth, innerHeight);
-  }
-
-  // Leave Home along the selected filament. After the connection, the
-  // branch tip replaces the source as the first point on the same path.
-  function shortcut(passage, state) {
-    if (jump !== passage) {
-      jump = passage;
-      departure = previous ?? dock(0);
-      node = map.destination(passage.target);
+    const last = stops.length - 1;
+    const leg = Math.min(last - 1, Math.floor(state));
+    const width = innerWidth,
+      height = innerHeight;
+    const point = FLIGHT.routeSignal(
+      leg,
+      dock(leg),
+      dock(leg + 1),
+      state - leg,
+      width,
+      height,
+    );
+    if (opacity <= 0 || state <= 0) return point;
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#949494";
+    ctx.lineCap = "round";
+    const alpha = Math.min(1, state * 3) * opacity;
+    const steps = Math.ceil(innerWidth / 5);
+    for (let i = Math.max(0, leg - 1); i <= Math.min(last - 1, leg + 1); i++) {
+      const a = dock(i);
+      const b = dock(i + 1);
+      if (b.x < 0 || a.x > innerWidth) continue;
+      const head = Math.min(1, Math.max(0, state - i));
+      for (const [start, end, past] of [
+        [0, head, true],
+        [head, 1, false],
+      ]) {
+        if (end <= start) continue;
+        ctx.globalAlpha = alpha * (past ? 0.84 : 0.58);
+        ctx.setLineDash(past ? [] : [2, 5]);
+        ctx.beginPath();
+        const count = Math.ceil((end - start) * steps);
+        for (let k = 0; k <= count; k++) {
+          const t = start + ((end - start) * k) / count;
+          const p = FLIGHT.routeSignal(i, a, b, t, width, height);
+          if (k) ctx.lineTo(p.x, p.y);
+          else ctx.moveTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
     }
-    if (passage.phase !== "connecting") return atPage(state, false, node);
-    const t = passage.progress;
-    const p = mix(departure, node, t);
-    p.y = departure.y + (node.y - departure.y) * t * t * (3 - 2 * t);
-    return p;
+    ctx.restore();
+    return point;
   }
   function trace(point, now, still) {
     if (painted) ink.clearRect(0, 0, innerWidth, innerHeight);
@@ -356,11 +469,8 @@ globalThis.createGuide = (stages, map) => {
       }
     }
   }
-  function draw(now, state, passage, reader, still) {
-    let point =
-      passage?.branch && passage.phase !== "arriving" && !still
-        ? shortcut(passage, state)
-        : atPage(state, still);
+  function draw(now, state, ctx, reader, still, gaze) {
+    let point = atPage(state, still, ctx, 1 - (reader?.mix ?? 0));
     if (reader) {
       const r = track.getBoundingClientRect();
       const progress = reader.depth / (reader.count - 1);
@@ -368,11 +478,11 @@ globalThis.createGuide = (stages, map) => {
       const target = {
         x: r.left + progress * r.width,
         y: r.top + r.height / 2,
-        size: 0.36,
+        size: 0.26 + 0.045 * reader.handoff,
       };
       point = mix(point, target, reader.mix);
     }
-    present(now, point, still, null);
+    present(now, point, still, null, gaze, reader?.handoff > 0.45);
   }
   // Follow the chosen part as the model turns. Fall back to the header
   // when its label is hidden or outside the viewport.
@@ -385,22 +495,45 @@ globalThis.createGuide = (stages, map) => {
     );
     const box = element.getBoundingClientRect();
     const point = label
-      ? { x: box.left + label.left, y: box.top + label.top, size: 0.39 }
-      : { x: box.left + 9, y: box.top + box.height / 2, size: 0.44 };
+      ? {
+          x: box.left + (label.left < 33 ? label.right + 14 : label.left - 14),
+          y: box.top + label.top,
+          size: 0.28,
+        }
+      : { x: box.left + 9, y: box.top + box.height / 2, size: 0.27 };
     present(now, point, still, label ? viewer.selected : "model");
   }
   let focus = null,
     transfer;
-  function present(now, point, still, nextFocus) {
+  let tilt = 0,
+    lookX = 0,
+    lookY = 0,
+    lastTime;
+  function present(now, point, still, nextFocus, gaze, casting = false) {
     if (focus !== nextFocus) {
       focus = nextFocus;
       transfer = previous && { from: previous, start: now };
     }
     if (transfer) {
-      const t = Math.min(1, (now - transfer.start) / 310);
+      const t = Math.min(1, (now - transfer.start) / 400);
       if (still || t >= 1) transfer = null;
       else point = mix(transfer.from, point, t * t * (3 - 2 * t));
     }
+    // Bank into motion, then follow the pointer or the selected destination.
+    const dt = Math.max(1, Math.min(50, now - lastTime || 16));
+    lastTime = now;
+    const smooth = still ? 1 : 1 - Math.exp(-dt / 115);
+    const vx = previous ? (point.x - previous.x) / dt : 0;
+    const vy = previous ? (point.y - previous.y) / dt : 0;
+    const dx = gaze ? (gaze.x - point.x) / 95 : vx * 2;
+    const dy = gaze ? (gaze.y - point.y) / 95 : vy * 2;
+    tilt +=
+      smooth * ((still ? 0 : Math.tanh(vx) * 13 + Math.tanh(dy) * 4) - tilt);
+    lookX += smooth * (Math.tanh(dx) * 4 - lookX);
+    lookY += smooth * (Math.tanh(dy) * 3 - lookY);
+    face.setAttribute("transform", "translate(" + lookX + " " + lookY + ")");
+    beacon.classList.toggle("casting", casting);
+    beacon.classList.toggle("tiny", point.size < 0.33);
     trace(point, now, still);
     beacon.style.transform =
       "translate3d(" +
@@ -409,8 +542,23 @@ globalThis.createGuide = (stages, map) => {
       point.y +
       "px,0) translate(-50%,-50%) scale(" +
       point.size +
-      ")";
+      ") rotate(" +
+      tilt +
+      "deg)";
     previous = point;
   }
-  return { draw, inspect };
+  return {
+    draw,
+    inspect,
+    get position() {
+      return previous;
+    },
+    atPage,
+    clearTrail() {
+      history.length = 0;
+    },
+    travel(now, point, gaze, casting) {
+      present(now, point, false, null, gaze, casting);
+    },
+  };
 };
