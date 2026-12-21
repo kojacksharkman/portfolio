@@ -360,12 +360,22 @@ console.log(
   shapes.size + " distinct component and summary transitions verified.",
 );
 
+await import("../scenarios.js");
 const { createSystem } = await import("../system-models.js");
 for (const { slug } of PORTFOLIO_PROJECTS) {
   const { parts, links } = createSystem(slug);
   const expected = PORTFOLIO_COMPONENTS[slug].map((part) => part.id);
   assert.deepEqual(parts.map((part) => part.id).sort(), expected.sort());
   assert.ok(links.length > 0);
+  const { duration, scenes } = globalThis.PORTFOLIO_STORIES[slug];
+  const audio = await readFile(
+    new URL("../assets/stories/" + slug + ".mp3", import.meta.url),
+  );
+  assert.ok(audio.length > 10000 && scenes.length >= 5);
+  scenes.forEach(([title, caption, time], index) => {
+    assert.ok(title && caption && time < duration);
+    assert.ok(time > (scenes[index - 1]?.[2] ?? -1));
+  });
   for (const { id, object, corners } of parts) {
     assert.ok(
       corners.every((point) => point.toArray().every(Number.isFinite)),

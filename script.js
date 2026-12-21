@@ -1,11 +1,13 @@
 const PROJECTS = globalThis.PORTFOLIO_PROJECTS;
 const $ = (s) => document.querySelector(s),
   c = $("#c"),
+  projectDialog = $("#project-dialog"),
   inside = $("#inside");
 const g = c.getContext("2d");
-const paperColor = getComputedStyle(document.documentElement)
-  .getPropertyValue("--paper")
-  .trim();
+const paperColor =
+  getComputedStyle(document.documentElement)
+    .getPropertyValue("--paper")
+    .trim() || "#e7e6e2";
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let seed = 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -175,11 +177,11 @@ function element(tag, text, parent) {
   return node;
 }
 function loadProject(project, stage) {
-  inside.classList.toggle("paper", stage.paper);
+  projectDialog.classList.toggle("paper", stage.paper);
   activeProject = project;
   prepareInspector(project);
   lastChapter = -1;
-  inside.setAttribute("aria-label", project.name);
+  projectDialog.setAttribute("aria-label", project.name);
   const content = $("#project-content");
   content.replaceChildren();
   $("#reader-name").textContent = project.name;
@@ -237,7 +239,7 @@ function loadProject(project, stage) {
   const summary = element("div", "", overview);
   overview.setAttribute("aria-label", project.name);
   overview.setAttribute("aria-description", artwork.alt);
-  const caseStudy = project.slug === "geodispatch";
+  const { caseStudy } = project;
   $("#skip").textContent = caseStudy ? "Case study ↘" : "Summary ↘";
   element(
     "p",
@@ -246,16 +248,29 @@ function loadProject(project, stage) {
   ).className = "chapter-label";
   element("h2", project.name, summary);
   element("p", project.overview, summary);
+  if (caseStudy) element("h3", "The problem", summary);
   element("p", project.context, summary);
-  element("h3", "My part", summary);
+  if (caseStudy) {
+    element("h3", "What we built", summary);
+    element("p", caseStudy.solution, summary);
+  }
+  element("h3", caseStudy ? "My contribution" : "My part", summary);
   element("p", project.role, summary);
   const list = document.createElement("ul");
   project.contributions.forEach((text) => element("li", text, list));
   summary.append(list);
-  const sourceLink = stage.card.querySelector(".source-link");
-  if (sourceLink) summary.append(sourceLink.cloneNode(true));
+  if (caseStudy) {
+    element("h3", "What the prototype demonstrates", summary);
+    element("p", caseStudy.outcome, summary);
+    element("h3", "Current limits", summary);
+    element("p", caseStudy.limitations, summary);
+  }
   const technical = document.createElement("details");
   element("summary", "Technical details and tools", technical);
+  if (caseStudy) {
+    const decisions = element("ul", "", technical);
+    caseStudy.decisions.forEach((text) => element("li", text, decisions));
+  }
   const technologies = element("dl", "", technical);
   element("dt", "My role", technologies);
   element("dd", project.technicalRole, technologies);
@@ -269,7 +284,13 @@ function loadProject(project, stage) {
     summary,
   ).className = "diagram-note";
   const story = element("details", "", summary);
-  element("summary", "Read the project walkthrough", story);
+  element(
+    "summary",
+    caseStudy
+      ? "From earthquake alert to rescue task"
+      : "Read the project walkthrough",
+    story,
+  );
   for (const chapter of project.chapters) {
     element("h3", chapter.title, story);
     element("p", chapter.text, story);
@@ -351,7 +372,11 @@ function updateReader(depth, transfer) {
     $("#next").disabled = step === stops.length - 1;
     $("#skip").disabled = step === stops.length - 1;
     $("#next").ariaLabel =
-      step === stops.length - 2 ? "Go to summary" : "Next component";
+      step === stops.length - 2
+        ? activeProject.caseStudy
+          ? "Go to case study"
+          : "Go to summary"
+        : "Next component";
   }
   const shift = calm.matches
     ? 0
@@ -550,14 +575,11 @@ function draw(now) {
   const journey = globalThis.JOURNEY.tick(now);
   const response = calm.matches ? 1 : 1 - Math.exp(-dt / 110);
   detailMix += (detailTarget - detailMix) * response;
-  if (
-    detailTarget === 0 &&
-    detailMix < 0.003 &&
-    inside.style.display === "block"
-  )
+  if (detailTarget === 0 && detailMix < 0.003 && !projectDialog.hidden)
     finishClose();
   if (Math.abs(detailTarget - detailMix) < 0.001) detailMix = detailTarget;
   document.documentElement.style.setProperty("--detail-mix", String(detailMix));
+  projectDialog.classList.toggle("revealed", detailMix === 1);
   if (detailTarget === 0 && detailMix < 0.01)
     state = globalThis.FLIGHT.position(
       journey.page,
@@ -567,12 +589,12 @@ function draw(now) {
   globalThis.SECTION_NAVIGATION.update(
     state,
     journey.moving,
-    inside.style.display === "block" || detailTarget === 1,
+    !projectDialog.hidden || detailTarget === 1,
   );
-  updatePicker(detailTarget === 1 || inside.style.display === "block");
+  updatePicker(detailTarget === 1 || !projectDialog.hidden);
   // Keep input and the scroll camera at full speed. Cap only ambient
   // painting on touch screens, including an idle WebGL scene.
-  const open = inside.style.display === "block";
+  const open = !projectDialog.hidden;
   const idle =
     !journey.moving &&
     !journey.speed &&
@@ -598,7 +620,8 @@ function draw(now) {
   lastPaint = now;
   if (INSPECTOR.active) {
     renderInspector(time);
-    guide.inspect(now, INSPECTOR, calm.matches);
+    if (INSPECTOR.active && INSPECTOR.mode !== "watch")
+      guide.inspect(now, INSPECTOR, calm.matches);
     requestAnimationFrame(draw);
     return;
   }
@@ -644,7 +667,7 @@ function draw(now) {
 requestAnimationFrame(draw);
 function finishClose() {
   if (INSPECTOR.active) MODEL_VIEWER.closeInspector();
-  inside.style.display = "none";
+  projectDialog.hidden = true;
   globalThis.JOURNEY.closeProject();
   $("main").inert = $("nav").inert = false;
   document.documentElement.style.overflow = "";
@@ -661,11 +684,11 @@ function show(on, project = activeProject, opener = returnButton) {
     previousDepth = 0;
     loadProject(
       project,
-      stages.find((stage) => stage.button === opener),
+      stages.find((stage) => stage.button?.dataset.project === project.slug),
     );
 
     detailTarget = 1;
-    inside.style.display = "block";
+    projectDialog.hidden = false;
     globalThis.JOURNEY.openProject();
     measureSteps();
     updateReader(0);
@@ -673,6 +696,7 @@ function show(on, project = activeProject, opener = returnButton) {
     document.documentElement.style.overflow = "hidden";
     $("#back").focus({ preventScroll: true });
   } else {
+    if (INSPECTOR.active) globalThis.storyPlayer.close();
     chapterPicker.close(false);
     globalThis.JOURNEY.suspendReader();
     detailTarget = 0;
@@ -720,7 +744,7 @@ addEventListener("keydown", (event) => {
     return;
   event.preventDefault();
   if (event.repeat) return;
-  const reading = inside.style.display === "block";
+  const reading = !projectDialog.hidden;
   if (reading && !detailTarget) return;
   const current = reading ? inside.scrollTop : state * $("#home").offsetHeight;
   const points = reading
@@ -833,9 +857,16 @@ for (const event of ["wheel", "pointerdown", "touchstart", "keydown", "resize"])
     passive: true,
   });
 calm.addEventListener("change", () => finishTransfer());
-function goToChapter(index) {
+function goToChapter(index, restoring = false) {
   if (index < 0 || index >= stops.length) return;
   finishTransfer();
+  // A deliberate jump to the case study or summary is a page visit.
+  // Ordinary scrolling and replaying browser history must not add entries.
+  if (!restoring && index === stops.length - 1 && index !== lastChapter) {
+    const reader = { ...history.state, view: "reader", summary: false };
+    history.replaceState({ ...reader, chapter: lastChapter }, "");
+    history.pushState({ ...reader, summary: true, chapter: index }, "");
+  }
   if (!calm.matches && Math.abs(index - lastChapter) > 1) {
     JOURNEY.suspendReader();
     const overlay = FLIGHT.floatingHandoff(
@@ -912,15 +943,14 @@ const chapterPicker = (() => {
   }
 
   function current(i) {
-    const summary = i === list.children.length - 1;
+    const count = list.children.length - 1; // Last option is the summary.
+    const summary = i === count;
     const name = list.children[i].getAttribute("aria-label");
-    $("#step-title").textContent = summary ? name : number(i) + "  /  " + name;
-    $("#step-short").textContent = summary
-      ? name === "Case study"
-        ? name
-        : "Summary"
-      : i + 1 + " of " + (list.children.length - 1);
-    trigger.setAttribute("aria-label", name + ". Choose a component");
+    $("#step-title").textContent = summary
+      ? ""
+      : number(i) + " / " + String(count).padStart(2, "0");
+    $("#step-name").textContent = name;
+    trigger.title = "Choose a component";
     for (const row of list.children)
       row.setAttribute("aria-selected", String(row === list.children[i]));
   }
@@ -990,7 +1020,7 @@ const chapterPicker = (() => {
       case "Tab": {
         close(false);
         const buttons = [
-          ...inside.querySelectorAll("#back, #bar button:enabled"),
+          ...projectDialog.querySelectorAll("#back, #bar button:enabled"),
         ];
         const next = buttons.indexOf(trigger) + (e.shiftKey ? -1 : 1);
         buttons[next].focus({ preventScroll: true });
@@ -1035,24 +1065,124 @@ const chapterPicker = (() => {
 
 $("#previous").onclick = () => goToChapter(lastChapter - 1);
 $("#next").onclick = () => goToChapter(lastChapter + 1);
-$("#inspect-open").onclick = () =>
-  MODEL_VIEWER.openInspector(componentData()[lastChapter]?.id);
+// Keep the reader mounted so browser Back and the on-screen control agree.
+$("#inspect-open").onclick = () => {
+  history.pushState(
+    { ...history.state, view: "explore", fromReader: true },
+    "",
+  );
+  MODEL_VIEWER.openInspector();
+};
+function switchViewer(view) {
+  if (MODEL_VIEWER.leaving || view === INSPECTOR.mode) return;
+  if (view === "watch" && history.state?.fromStory) {
+    history.back();
+    return;
+  }
+  const next = { ...history.state, view };
+  if (view === "explore") history.pushState({ ...next, fromStory: true }, "");
+  else history.replaceState(next, "");
+  MODEL_VIEWER.mode(view, true);
+}
+for (const button of document.querySelectorAll("#inspector button[data-mode]"))
+  button.onclick = () => switchViewer(button.dataset.mode);
+$("#film-explore").onclick = () => switchViewer("explore");
+// Keep the gallery card beneath its reader, including after a shared link reloads.
+function openRoute(stage, view, opener = stage.button, play = false) {
+  const project = PROJECTS.find(
+    (item) => item.slug === stage.button.dataset.project,
+  );
+  // A shared URL can open before the first frame has positioned the strip.
+  state = stages.indexOf(stage);
+  JOURNEY.resumePage(stage.panel.parentElement);
+  show(true, project, opener);
+  const chapter = history.state?.chapter;
+  if (Number.isInteger(chapter) && stops[chapter] !== undefined) {
+    JOURNEY.scrollReader(stops[chapter], { immediate: true });
+    updateReader(chapter);
+  }
+  if (view === "watch" || view === "explore") {
+    if (history.state?.fromStory) MODEL_VIEWER.openInspector("watch");
+    MODEL_VIEWER.openInspector(view, play);
+  }
+}
+
+function visitProject(button, view) {
+  const stage = stages.find(({ card }) => card?.contains(button));
+  const slug = stage.button.dataset.project;
+  history.replaceState(null, "", "#" + stage.panel.parentElement.id);
+  history.pushState({ portfolioReader: true, view }, "", "#projects/" + slug);
+  openRoute(stage, view, button, true);
+}
+
 document.querySelectorAll("[data-project]").forEach((button) => {
-  button.onclick = () =>
-    show(
-      true,
-      PROJECTS.find((project) => project.slug === button.dataset.project),
-      button,
-    );
+  button.onclick = () => visitProject(button, "reader");
 });
+document.querySelectorAll(".watch-model").forEach((button) => {
+  button.onclick = () => visitProject(button, "watch");
+});
+function restoreRoute() {
+  const stage = stages.find(
+    ({ button }) =>
+      button && location.hash === "#projects/" + button.dataset.project,
+  );
+  if (stage) {
+    const view = history.state?.view;
+    if (detailTarget && activeProject.slug === stage.button.dataset.project) {
+      if (view === "watch" && INSPECTOR.mode === "explore" && INSPECTOR.active)
+        MODEL_VIEWER.fold(true);
+      else if (view === "explore" || view === "watch")
+        MODEL_VIEWER.openInspector(view);
+      else if (INSPECTOR.active) MODEL_VIEWER.fold();
+      else if (Number.isInteger(history.state?.chapter)) {
+        chapterPicker.close(false);
+        goToChapter(history.state.chapter, true);
+      }
+      return;
+    }
+    if (!projectDialog.hidden) {
+      finishTransfer();
+      chapterPicker.close(false);
+      finishClose();
+    }
+    openRoute(
+      stage,
+      view,
+      !history.state?.fromReader &&
+        (view === "watch" || history.state?.fromStory)
+        ? stage.card.querySelector(".watch-model")
+        : stage.button,
+    );
+  } else if (detailTarget) {
+    show(false);
+  }
+}
+addEventListener("popstate", restoreRoute);
+restoreRoute();
+
+function leaveProject() {
+  if (history.state?.portfolioReader) history.back();
+  else {
+    const card = returnButton.closest("section");
+    history.replaceState(null, "", "#" + card.id);
+    show(false);
+  }
+}
 // The same control stays in reach until the main navigation returns.
-function stepBack() {
-  if (!detailTarget) return;
+function stepBack(escape = false) {
+  if (!detailTarget || MODEL_VIEWER.leaving) return;
   if (!$("#chapter-panel").inert) chapterPicker.close();
-  else if (INSPECTOR.active && INSPECTOR.selected)
+  else if (escape && INSPECTOR.active && INSPECTOR.selected)
     MODEL_VIEWER.closeComponent();
-  else if (INSPECTOR.active) MODEL_VIEWER.closeInspector();
-  else show(false);
+  else if (
+    INSPECTOR.active &&
+    (history.state?.fromReader || history.state?.fromStory)
+  )
+    history.back();
+  else if (history.state?.summary) history.back();
+  else if (!INSPECTOR.active && lastChapter === stops.length - 1)
+    goToChapter(lastChapter - 1);
+  else leaveProject();
 }
 $("#back").onclick = () => {
   stepBack();
@@ -1060,10 +1190,10 @@ $("#back").onclick = () => {
 };
 $("#skip").onclick = () => goToChapter(stops.length - 1);
 addEventListener("keydown", (event) => {
-  if (inside.style.display !== "block") return;
+  if (projectDialog.hidden) return;
   if (event.key === "Escape") {
     event.preventDefault();
-    if (!event.repeat) stepBack();
+    if (!event.repeat) stepBack(true);
     return;
   }
   if (event.key === "Tab") {
@@ -1079,7 +1209,7 @@ addEventListener("keydown", (event) => {
       return;
     }
     const controls = [
-        ...inside.querySelectorAll(
+        ...projectDialog.querySelectorAll(
           "#back, #bar button:enabled, #summary summary, #summary a",
         ),
       ].filter(

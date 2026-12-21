@@ -48,7 +48,7 @@
     />
     <meta
       name="twitter:description"
-      content="Explore an emergency response platform, a web server, an IRC bot and a containerized WordPress setup."
+      content="Explore an  prototype, a web server, an IRC bot and a containerized WordPress setup."
     />
     <meta
       name="twitter:image"
@@ -194,9 +194,10 @@
               aria-label="Technical skills"
             >
               <div>
-                <h3>Backend &amp; programming</h3>
+                <h3>Software development</h3>
                 <ul>
                   <li>C++98, Python, SQL, Bash</li>
+                  <li>React, TypeScript</li>
                   <li>HTTP/1.1, IRC, TCP sockets</li>
                   <li>PostgreSQL, MariaDB</li>
                 </ul>
@@ -225,21 +226,22 @@
                 src="assets/geodispatch.webp"
                 decoding="async"
               />
-              <figcaption>From sensor alert to incident map</figcaption>
+              <figcaption>From earthquake alert to rescue task</figcaption>
             </figure>
             <div class="window-copy">
-              <p class="project-number">Disaster response · Team</p>
+              <p class="project-number">Earthquake response · 42 · Team of 4</p>
               <h2>GeoDispatch</h2>
               <p class="project-description">
-                GeoDispatch is an app for emergency teams. It maps disaster
-                alerts and uses AI to suggest where help is needed first.
+                GeoDispatch is an earthquake response prototype. It maps devices
+                in danger zones and helps operators review AI recommendations
+                and coordinate rescues.
               </p>
               <dl class="window-specs">
                 <div>
                   <dt>My role</dt>
                   <dd>
-                    I set up monitoring, searchable logs, health checks and
-                    database recovery.
+                    I built the monitoring, logging and database recovery tools
+                    and set up health checks.
                   </dd>
                 </div>
                 <div>
@@ -248,15 +250,16 @@
                 </div>
               </dl>
               <div class="project-actions">
-                <button id="enter" data-project="geodispatch">
+                <button
+                  class="text-action"
+                  id="enter"
+                  data-project="geodispatch"
+                >
                   See how it works <span aria-hidden="true">↗</span>
                 </button>
-                <a
-                  class="source-link"
-                  href="https://github.com/AelElz/GeoDispatch"
-                  aria-label="GitHub for GeoDispatch"
-                  >GitHub <span aria-hidden="true">↗</span></a
-                >
+                <button class="text-action watch-model">
+                  <span aria-hidden="true">▶</span> Watch story
+                </button>
               </div>
             </div>
           </article>
@@ -295,8 +298,11 @@
                 </div>
               </dl>
               <div class="project-actions">
-                <button data-project="webserv">
+                <button class="text-action" data-project="webserv">
                   See how it works <span aria-hidden="true">↗</span>
+                </button>
+                <button class="text-action watch-model">
+                  <span aria-hidden="true">▶</span> Watch story
                 </button>
               </div>
             </div>
@@ -334,15 +340,12 @@
                 </div>
               </dl>
               <div class="project-actions">
-                <button data-project="ft-irc">
+                <button class="text-action" data-project="ft-irc">
                   See how it works <span aria-hidden="true">↗</span>
                 </button>
-                <a
-                  class="source-link"
-                  href="https://github.com/kojacksharkman/ft_irc"
-                  aria-label="GitHub for ft_irc"
-                  >GitHub <span aria-hidden="true">↗</span></a
-                >
+                <button class="text-action watch-model">
+                  <span aria-hidden="true">▶</span> Watch story
+                </button>
               </div>
             </div>
           </article>
@@ -379,15 +382,12 @@
                 </div>
               </dl>
               <div class="project-actions">
-                <button data-project="inception">
+                <button class="text-action" data-project="inception">
                   See how it works <span aria-hidden="true">↗</span>
                 </button>
-                <a
-                  class="source-link"
-                  href="https://github.com/kojacksharkman/inception"
-                  aria-label="GitHub for Inception"
-                  >GitHub <span aria-hidden="true">↗</span></a
-                >
+                <button class="text-action watch-model">
+                  <span aria-hidden="true">▶</span> Watch story
+                </button>
               </div>
             </div>
           </article>
@@ -432,7 +432,9 @@
               >
             </div>
           </address>
-          <p class="loop-hint">A new connection is another beginning.</p>
+          <p class="loop-hint">
+            If it needs to work at 3 a.m., let's build it.
+          </p>
           <a class="return-origin" href="#home">Return to origin ↗</a>
         </div>
       </section>
@@ -518,8 +520,19 @@
       Skip <span aria-hidden="true">→</span>
     </button>
     <nav id="project-picker" aria-label="Jump to a project" hidden></nav>
-    <div id="inside" role="dialog" aria-modal="true" aria-label="GeoDispatch">
-      <button id="back" type="button" aria-keyshortcuts="Escape">
+    <div
+      id="project-dialog"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-label="GeoDispatch"
+    >
+      <button
+        class="text-action"
+        id="back"
+        type="button"
+        aria-keyshortcuts="Escape"
+      >
         <svg
           aria-hidden="true"
           width="18"
@@ -535,37 +548,39 @@
         </svg>
         Back
       </button>
-      <header id="bar">
-        <strong id="reader-name"></strong>
-        <div class="step-controls">
-          <button id="previous" aria-label="Previous component">←</button>
-          <div class="step-select">
-            <button
-              id="chapter-nav"
-              aria-haspopup="listbox"
-              aria-expanded="false"
-              aria-controls="chapter-list"
-            >
-              <span id="reader-track" aria-hidden="true"></span>
-              <span id="step-title"></span>
-              <span id="step-short"></span>
-            </button>
-            <div id="chapter-panel" data-lenis-prevent inert>
-              <div id="chapter-preview" aria-hidden="true"></div>
-              <div
-                id="chapter-list"
-                role="listbox"
-                aria-label="Jump to a component"
-                tabindex="-1"
-              ></div>
+      <div id="inside">
+        <header id="bar">
+          <strong id="reader-name"></strong>
+          <div class="step-controls">
+            <button id="previous" aria-label="Previous component">←</button>
+            <div class="step-select">
+              <button
+                id="chapter-nav"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-controls="chapter-list"
+              >
+                <span id="reader-track" aria-hidden="true"></span>
+                <span id="step-title"></span>
+                <span id="step-name"></span>
+              </button>
+              <div id="chapter-panel" data-lenis-prevent inert>
+                <div id="chapter-preview" aria-hidden="true"></div>
+                <div
+                  id="chapter-list"
+                  role="listbox"
+                  aria-label="Jump to a component"
+                  tabindex="-1"
+                ></div>
+              </div>
             </div>
+            <button id="next" aria-label="Next component">→</button>
           </div>
-          <button id="next" aria-label="Next component">→</button>
-        </div>
-        <button id="skip">Summary ↘</button>
-        <button id="inspect-open">Inspect in 3D ↗</button>
-      </header>
-      <div id="project-content"></div>
+          <button class="text-action" id="skip">Summary ↘</button>
+          <button class="text-action" id="inspect-open">Inspect in 3D ↗</button>
+        </header>
+        <div id="project-content"></div>
+      </div>
       <div
         id="inspector"
         data-lenis-prevent
@@ -574,28 +589,66 @@
         aria-label="Interactive project model"
       >
         <header class="inspect-header">
-          <span id="inspect-project"></span
-          ><button id="inspect-zoom-out" aria-label="Zoom out">−</button
-          ><button id="inspect-zoom-in" aria-label="Zoom in">+</button
-          ><button id="inspect-reset">Reset view</button
-          ><button id="inspect-labels" aria-pressed="true">Labels on</button>
+          <span id="inspect-project"></span>
+          <div class="model-modes" role="group" aria-label="3D experience">
+            <button data-mode="watch">Watch</button>
+            <button data-mode="explore">Explore</button>
+          </div>
+          <div class="model-tools">
+            <button id="inspect-zoom-out" aria-label="Zoom out">−</button
+            ><button id="inspect-zoom-in" aria-label="Zoom in">+</button
+            ><button class="text-action" id="inspect-reset">Reset view</button
+            ><button
+              class="text-action"
+              id="inspect-labels"
+              aria-pressed="true"
+            >
+              Labels on
+            </button>
+          </div>
         </header>
         <div class="inspect-workspace">
-          <aside class="component-index" aria-label="Choose a component">
-            <p>COMPONENTS</p>
-            <div id="component-index"></div>
-          </aside>
+          <section id="film" hidden aria-label="Narrated story">
+            <audio preload="none"></audio>
+            <div class="film-frame">
+              <canvas aria-hidden="true"></canvas>
+            </div>
+            <div class="film-copy">
+              <div id="film-chapter"></div>
+              <p id="film-caption"></p>
+              <button id="film-explore" class="text-action" hidden>
+                Explore the parts in 3D ↗
+              </button>
+            </div>
+            <div class="film-player">
+              <input
+                type="range"
+                min="0"
+                value="0"
+                step="0.05"
+                id="film-seek"
+                aria-label="Story position"
+              />
+              <div class="film-buttons">
+                <button id="film-play">Play</button>
+                <button id="film-prev" aria-label="Previous scene">←</button>
+                <button id="film-next" aria-label="Next scene">→</button>
+                <span id="film-time"></span>
+                <button id="film-voice">Mute</button>
+              </div>
+            </div>
+          </section>
           <div class="inspect-viewport">
             <img id="inspect-poster" hidden alt="" />
             <canvas
               id="inspect-canvas"
               tabindex="0"
               role="img"
-              aria-label="Interactive 3D model. Drag to rotate, pinch or use Shift with the wheel to zoom. Arrow keys rotate. Plus and minus zoom. Choose a named component for its description."
+              aria-label="Interactive 3D model. Drag to rotate, pinch or use Shift with the wheel to zoom. Arrow keys rotate. Plus and minus zoom. Press Enter to cycle through component descriptions. Escape closes the description."
             ></canvas>
             <p class="inspect-hint">
-              Drag to rotate · Pinch or Shift + wheel to zoom · Select a
-              component
+              Drag to rotate · Pinch or Shift + wheel to zoom · Click a part or
+              press Enter to browse
             </p>
           </div>
           <aside id="component-panel" hidden aria-labelledby="component-title">
@@ -606,7 +659,7 @@
               ×
             </button>
             <p class="component-kicker">COMPONENT DETAILS</p>
-            <h2 id="component-title"></h2>
+            <h2 id="component-title" aria-live="polite"></h2>
             <div id="component-copy"></div>
           </aside>
         </div>
@@ -727,6 +780,8 @@
     <script defer src="projects.js"></script>
     <script defer src="components.js"></script>
     <script defer src="component-art.js"></script>
+    <script defer src="scenarios.js"></script>
+    <script defer src="film.js"></script>
     <script defer src="inspector.js"></script>
     <script defer src="vendor/lenis.min.js"></script>
     <script defer src="journey.js"></script>

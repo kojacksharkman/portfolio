@@ -4,7 +4,7 @@ globalThis.createSignalMap = (root, shortcuts) => {
   const ctx = canvas.getContext("2d");
   const source = root.querySelector("button");
   const captions = [
-    "Disaster response",
+    "Earthquake alerts",
     "Web server",
     "Group chat",
     "Website hosting",
@@ -509,9 +509,9 @@ globalThis.createGuide = (stages) => {
   // Follow the chosen part as the model turns. Fall back to the header
   // when its label is hidden or outside the viewport.
   function inspect(now, viewer, still) {
+    const id = viewer.selected;
     const label =
-      viewer.labels &&
-      viewer.records.find((r) => r.id === viewer.selected)?.labelBounds;
+      viewer.labels && viewer.records.find((r) => r.id === id)?.labelBounds;
     const element = document.getElementById(
       label ? "inspect-canvas" : "inspect-project",
     );
@@ -523,7 +523,7 @@ globalThis.createGuide = (stages) => {
           size: 0.28,
         }
       : { x: box.left + 9, y: box.top + box.height / 2, size: 0.27 };
-    present(now, point, still, label ? viewer.selected : "model");
+    present(now, point, still, label ? id : "model", null, false);
   }
   let focus = null,
     transfer;

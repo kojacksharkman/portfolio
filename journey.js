@@ -20,6 +20,7 @@
       : null;
   const page = create({
     gestureOrientation: "both",
+    allowNestedScroll: true,
     lerp: 0.083,
     wheelMultiplier: 0.86,
     virtualScroll(data) {
@@ -449,7 +450,7 @@
       event.altKey
     )
       return;
-    const target = document.querySelector(anchor.hash);
+    const target = document.getElementById(anchor.hash.slice(1));
     if (!target || projectOpen) return;
     event.preventDefault();
     history.pushState(null, "", anchor.hash);

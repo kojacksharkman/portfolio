@@ -4,49 +4,48 @@ globalThis.PORTFOLIO_PROJECTS = [
     slug: "geodispatch",
     technicalRole: "DevOps & Observability Engineer",
     name: "GeoDispatch",
-    role: "As the team’s DevOps and observability engineer, I needed to make failures easy to trace and the database safe to restore.",
+    role: "As the DevOps and observability engineer, I focused on two questions. If an alert never reaches the dashboard, where did it stop? If the database fails, how do we recover?",
     overview:
-      "GeoDispatch is an app for emergency teams. It maps disaster alerts and uses AI to suggest where help is needed first.",
+      "GeoDispatch is an earthquake response prototype. It maps devices in danger zones and helps operators review AI recommendations and coordinate rescues.",
     context:
-      "For example, if sensors report flooding in two places, the team can compare both alerts on one map. People make the final call on where to send help.",
+      "After an earthquake, operators need to know which areas are at risk and who is already responding. When maps, alerts and assignments live in separate tools, two responders can pick up the same task while another goes unnoticed.",
+    caseStudy: {
+      solution:
+        "Our four-person team built GeoDispatch as part of the 42 curriculum. In one live dashboard, operators can see which devices fall inside a danger zone, review suggested evacuation messages and track rescue tasks from assignment to resolution.",
+      outcome:
+        "We built a prototype that runs locally. A team can walk through an earthquake response from the first alert to a resolved rescue task, then review the recorded decisions.",
+      limitations:
+        "The prototype covers earthquakes only. The SMS gateway simulates delivery, and the local AI model can be slow on a CPU. Its effectiveness in a real emergency remains unproven. Future versions could support other types of emergencies.",
+      decisions: [
+        "PostGIS calculates danger zones and finds devices inside them. MapLibre displays the results.",
+        "WebSockets push incident updates and recorded decisions to the dashboard without a page refresh.",
+        "Database locks prevent two operators from claiming the same task at once. Each operator’s role determines which actions they can take.",
+        "Operators can switch between English, French and Arabic. The Arabic interface uses a right-to-left layout.",
+      ],
+    },
     chapters: [
       {
-        title: "An alert arrives",
-        text: "When a sensor reports a possible emergency, GeoDispatch shows its location on a map.",
+        title: "Find devices at risk",
+        text: "When GeoDispatch receives an earthquake alert, it calculates the danger zone and checks which device locations fall within its boundaries.",
         path: [0, 1, 2],
       },
       {
-        title: "Choosing where to respond",
-        text: "AI suggests which alerts look most urgent. The team reviews the reports and chooses where to send help.",
-        path: [0, 1, 2],
+        title: "Review a recommendation",
+        text: "A local AI model suggests evacuation messages and rescue actions. If the model fails, predefined rules provide a fallback. Operators review the suggestions and decide how to respond.",
+        path: [2, 3, 4],
       },
       {
-        title: "Spotting slowdowns",
-        text: "I built charts that show how the app, its computers and its database are performing. Alerts tell the team when to investigate.",
-        path: [1, 3, 4, 5],
-      },
-      {
-        title: "Tracing an error",
-        text: "I brought the records from each part of the app into one search tool so the team could follow an error across the system.",
-        path: [1, 6, 7, 8, 9],
-      },
-      {
-        title: "Recovering data",
-        text: "I scheduled regular backups and built a tool to restore a saved copy of the database.",
-        path: [1, 10, 11],
-      },
-      {
-        title: "Checking the app at startup",
-        text: "I added checks for which parts are ready to use and set up encrypted connections for the people using the app.",
-        path: [12, 13, 14],
+        title: "Coordinate the rescue",
+        text: "The system records decisions and sends updates to the dashboard. An operator claims a task, tracks its progress and marks it resolved so the rest of the team can see what still needs attention.",
+        path: [4, 5, 6],
       },
     ],
     contributions: [
-      "Connected Prometheus to the app, servers and database. Grafana dashboards and alerts help the team spot slowdowns.",
-      "Centralized logs with Filebeat, Logstash, Elasticsearch and Kibana so the team can trace one error across services.",
-      "Scheduled PostgreSQL backups and automated restores. A SQL query counts the tables after a restore.",
-      "Added health and readiness checks in Docker Compose and set up HTTPS routing through Nginx.",
-      "Wrote Python checks and used GitHub Actions to test the services together on code changes.",
+      "Configured Prometheus to collect data from the app, servers and database. Built Grafana dashboards and alerts to flag slowdowns.",
+      "Brought service logs into one searchable view in Kibana so the team could trace a missing alert across services.",
+      "Automated PostgreSQL backups and retention. Added status reports and a SQL check that counts tables after a restore.",
+      "Added health and readiness checks to Docker Compose and configured Nginx to serve the dashboard over HTTPS.",
+      "Wrote Python checks that run in GitHub Actions to test how the services work together.",
     ],
     technologies: [
       [
@@ -55,25 +54,17 @@ globalThis.PORTFOLIO_PROJECTS = [
       ],
       [
         "Other tools used by the team",
-        "Go, Python/FastAPI, Ollama, SolidJS, Leaflet, PostgreSQL, PostGIS",
+        "Go, Python/FastAPI, SolidJS, PostgreSQL/PostGIS, MapLibre, Ollama, WebSockets",
       ],
     ],
     nodes: [
-      "Sensor alert",
-      "Live map",
-      "Team response",
-      "Measurements",
-      "Collection",
-      "Charts",
-      "Event records",
-      "Sorting",
-      "Search",
-      "Results",
-      "Database",
-      "Backups",
-      "Start the app",
-      "Check each service",
-      "Ready for visitors",
+      "Earthquake alert",
+      "Danger zone",
+      "Affected devices",
+      "Suggested actions",
+      "Recorded decision",
+      "Claimed task",
+      "Resolved task",
     ],
   },
   {

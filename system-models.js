@@ -67,6 +67,7 @@ export const plans = {
       ["network", "wordpress"],
       ["network", "portainer"],
       ["network", "volumes"],
+      ["volumes", "mariadb"],
       ["mariadb", "adminer"],
       ["network", "adminer"],
     ],
@@ -646,13 +647,17 @@ export function createSystem(slug, dark = false) {
         .add(new T.Vector3(0, 0, -0.55)),
       to,
     );
-    add(root, new T.TubeGeometry(path, 30, 0.011, 8, false), "wire");
+    const wire = add(
+      root,
+      new T.TubeGeometry(path, 30, 0.011, 8, false),
+      "wire",
+    );
     const signal = add(
       root,
       new T.SphereGeometry(0.046, 12, 8),
       dark ? "white" : "ink",
     );
-    return { path, signal };
+    return { path, signal, wire, a, b };
   });
   return { group: root, parts, links, slug };
 }

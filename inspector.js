@@ -76,7 +76,7 @@ function drawComponentMarkers(records, context) {
   const blend = calm.matches ? 1 : 1 - Math.exp(-elapsed / 85);
   layout.time = now;
   context.save();
-  context.font = `500 ${bounds.width > 1100 ? 14 : 12}px Archivo, sans-serif`;
+  context.font = `500 ${bounds.width > 1100 ? 14 : 12}px system-ui, sans-serif`;
   context.textAlign = "left";
   context.textBaseline = "middle";
   const occupied = [],
@@ -218,16 +218,20 @@ function drawComponentMarkers(records, context) {
     };
     record.labelX = x + width / 2;
     record.labelY = y + height / 2;
-    const selected = record.id === INSPECTOR.selected;
+    const focus = INSPECTOR.selected;
+    const selected = record.id === focus;
+    context.save();
+    if (focus && !selected) context.globalAlpha *= 0.88;
     context.lineWidth = 1;
-    context.fillStyle = "#080808";
+    context.fillStyle = selected ? "#f7f6f1" : "#080808";
     context.fillRect(x, y, width, height);
-    context.strokeStyle = selected ? "#ddd" : "#333";
+    context.strokeStyle = selected ? "#111" : "#333";
     context.strokeRect(x, y, width, height);
-    context.fillStyle = selected ? "#fff" : "#ddd";
+    context.fillStyle = selected ? "#111" : "#ddd";
     lines.forEach((text, row) =>
       context.fillText(text, x + padding, y + (compact ? 9.5 : 11) + row * 14),
     );
+    context.restore();
   });
   context.restore();
 }
@@ -235,19 +239,7 @@ function prepareInspector(project) {
   INSPECTOR.project = project;
   INSPECTOR.selected = null;
   document.getElementById("component-panel").hidden = true;
-  const index = document.getElementById("component-index");
-  index.replaceChildren();
-  globalThis.PORTFOLIO_COMPONENTS[project.slug].forEach((item, i) => {
-    const label = String(i + 1).padStart(2, "0") + " " + item.name;
-    const button = document.createElement("button");
-    button.textContent = label;
-    button.dataset.component = item.id;
-    button.setAttribute("aria-pressed", "false");
-    button.onclick = () => selectComponent(item.id);
-    index.append(button);
-  });
-  document.getElementById("inspect-project").textContent =
-    project.name + " / Inspect";
+  document.getElementById("inspect-project").textContent = project.name;
 }
 const touches = new Map();
 const poster = document.getElementById("inspect-poster");
@@ -266,7 +258,6 @@ function updateHint() {
 mobileInspector.addEventListener("change", updateHint);
 
 function loadModel() {
-  if (globalThis.SCULPTURES) return;
   const art = document
     .querySelector('[data-project="' + INSPECTOR.project.slug + '"]')
     .closest(".project-window")
@@ -274,17 +265,120 @@ function loadModel() {
   poster.src = art.src;
   poster.alt = art.alt;
   poster.hidden = false;
+  poster.style.opacity = "1";
+  poster.style.transform = "none";
+  if (globalThis.SCULPTURES) return;
   modelHint.textContent = "Loading 3D model…";
   import("./sculptures.js").catch(() => {
     modelHint.textContent =
-      "Model unavailable. Choose a component to read its details.";
+      "Model unavailable. Go back for the illustrated walkthrough.";
   });
 }
 
-function openInspector(id = null) {
+// Watch uses its own audio clock. Only Explore needs the 3D renderer.
+const viewerModes = (() => {
+  const root = document.getElementById("inspector");
+  const modes = root.querySelectorAll("[data-mode]");
+  let started, exit;
+  function mode(name, play = false, resume = false) {
+    if (INSPECTOR.selected) closeComponent();
+    const watching = name === "watch";
+    INSPECTOR.mode = root.dataset.mode = name;
+    for (const button of modes)
+      button.setAttribute("aria-pressed", String(button.dataset.mode === name));
+    document.getElementById("film").hidden = !watching;
+    for (const part of root.querySelectorAll(".inspect-viewport,.model-tools"))
+      part.hidden = watching;
+    started = 0;
+    if (watching) {
+      if (!resume) globalThis.storyPlayer.open(INSPECTOR.project.slug, play);
+    } else {
+      globalThis.storyPlayer.pause();
+      INSPECTOR.motion = null;
+      loadModel();
+      updateHint();
+      document.getElementById("inspect-canvas").focus({ preventScroll: true });
+    }
+  }
+  function cancelExit() {
+    exit?.cancel();
+    exit = null;
+    root.inert = false;
+    root.classList.remove("returning-to-story", "returning-to-reader");
+  }
+  function fold(toStory = false) {
+    if (exit) cancelExit();
+    const reader = document.getElementById("inside");
+    const finish = () => {
+      cancelExit();
+      if (toStory) {
+        mode("watch", false, true);
+        root
+          .querySelector('[data-mode="watch"]')
+          .focus({ preventScroll: true });
+        if (!calm.matches)
+          document.getElementById("film").animate(
+            [
+              { opacity: 0, transform: "scale(1.035)" },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 280, easing: "ease-out" },
+          );
+      } else closeInspector();
+    };
+    if (calm.matches) return finish();
+    // Keep the last rendered frame intact as it recedes into the current illustration.
+    globalThis.storyPlayer.pause();
+    root.inert = true;
+    root.classList.add(toStory ? "returning-to-story" : "returning-to-reader");
+    if (!toStory) reader.classList.remove("inspection-open");
+    const plate = [...reader.querySelectorAll(".mobile-plate,.display-plate")]
+      .map((node) => node.getBoundingClientRect())
+      .find(
+        (r) =>
+          r.width &&
+          r.top + r.height / 2 > 0 &&
+          r.top + r.height / 2 < innerHeight,
+      );
+    const x =
+      !toStory && plate ? plate.left + plate.width / 2 - innerWidth / 2 : 0;
+    const y =
+      !toStory && plate ? plate.top + plate.height / 2 - innerHeight / 2 : 0;
+    exit = root.animate(
+      [
+        { opacity: 1, transform: "none" },
+        {
+          opacity: 0,
+          transform: `translate(${x * 0.48}px,${y * 0.48}px) scale(${toStory ? 0.92 : 0.68})`,
+        },
+      ],
+      { duration: toStory ? 230 : 480, easing: "cubic-bezier(.22,.68,.24,1)" },
+    );
+    exit.onfinish = finish;
+  }
+  function tick(now) {
+    if (!started && globalThis.SCULPTURES) started = now;
+    const t = calm.matches
+      ? 1
+      : started
+        ? Math.min(1, (now - started) / 940)
+        : 0;
+    INSPECTOR.assembly = t;
+  }
+  return {
+    mode,
+    tick,
+    fold,
+    cancelExit,
+    get leaving() {
+      return !!exit;
+    },
+  };
+})();
+
+function openInspector(mode = "explore", play = false) {
+  viewerModes.cancelExit();
   INSPECTOR.records = [];
-  loadModel();
-  updateHint();
   globalThis.JOURNEY.suspendReader();
   INSPECTOR.active = true;
   INSPECTOR.yaw = -0.2;
@@ -297,22 +391,25 @@ function openInspector(id = null) {
   document.getElementById("inspector").classList.remove("component-selected");
   document.getElementById("component-panel").hidden = true;
   INSPECTOR.selected = null;
-  if (id) selectComponent(id);
-  document.getElementById("inspect-canvas").focus({ preventScroll: true });
+  viewerModes.mode(mode, play);
 }
 function closeInspector() {
+  viewerModes.cancelExit();
   INSPECTOR.active = false;
+  globalThis.storyPlayer.close();
+  INSPECTOR.selected = null;
+  document.getElementById("inspector").classList.remove("is-dragging");
   touches.clear();
   INSPECTOR.dragging = false;
   document.getElementById("inspector").hidden = true;
   document.getElementById("inside").classList.remove("inspection-open");
-  document.getElementById("inspector").classList.remove("is-dragging");
   globalThis.JOURNEY.resumeReader();
   document.getElementById("inspect-open").focus({ preventScroll: true });
 }
 function selectComponent(id) {
   const data = componentData().find((item) => item.id === id);
   if (!data) return;
+
   INSPECTOR.selected = id;
   document.getElementById("component-title").textContent = data.name;
   const copy = document.getElementById("component-copy");
@@ -331,17 +428,6 @@ function selectComponent(id) {
   }
   document.getElementById("component-panel").hidden = false;
   document.getElementById("inspector").classList.add("component-selected");
-  document.querySelectorAll("#component-index button").forEach((button) => {
-    const selected = button.dataset.component === id;
-    button.setAttribute("aria-pressed", String(selected));
-    if (selected && mobileInspector.matches) {
-      const rail = button.parentElement;
-      rail.scrollTo({
-        left: button.offsetLeft + (button.offsetWidth - rail.clientWidth) / 2,
-        behavior: calm.matches ? "instant" : "smooth",
-      });
-    }
-  });
   copy.scrollTop = 0;
   document.getElementById("component-panel").scrollTop = 0;
 }
@@ -349,12 +435,13 @@ function closeComponent() {
   INSPECTOR.selected = null;
   document.getElementById("component-panel").hidden = true;
   document.getElementById("inspector").classList.remove("component-selected");
-  document
-    .querySelectorAll("#component-index button")
-    .forEach((button) => button.setAttribute("aria-pressed", "false"));
   document.getElementById("inspect-canvas").focus({ preventScroll: true });
 }
 function renderInspector(time) {
+  if (viewerModes.leaving) return;
+  if (INSPECTOR.mode === "watch") return globalThis.storyPlayer.tick();
+  viewerModes.tick(performance.now());
+  if (!INSPECTOR.active) return;
   const canvas = document.getElementById("inspect-canvas"),
     context = canvas.getContext("2d"),
     rect = canvas.getBoundingClientRect();
@@ -375,11 +462,17 @@ function renderInspector(time) {
     rect,
     time,
   );
-  if (!poster.hidden) {
-    poster.hidden = true;
+  const reveal = Math.min(1, INSPECTOR.assembly * 1.85);
+  poster.style.opacity = String(1 - reveal);
+  poster.style.transform = "scale(" + (1 - 0.46 * reveal) + ")";
+  if (poster.hidden !== (reveal === 1)) {
+    poster.hidden = reveal === 1;
     updateHint();
   }
-  drawComponentMarkers(INSPECTOR.records, context);
+  context.save();
+  context.globalAlpha = Math.max(0, (INSPECTOR.assembly - 0.62) / 0.38);
+  if (context.globalAlpha > 0) drawComponentMarkers(INSPECTOR.records, context);
+  context.restore();
   canvas.dataset.rotation =
     INSPECTOR.yaw.toFixed(3) + "," + INSPECTOR.pitch.toFixed(3);
   canvas.dataset.zoom = INSPECTOR.zoom.toFixed(2);
@@ -402,9 +495,14 @@ function hitComponent(x, y) {
 function trapInspectorFocus(event) {
   const candidates = [
     ...document.querySelectorAll(
-      '#back, #inspector button, #inspect-canvas, #component-copy[tabindex="0"]',
+      '#back, #inspector button, #film-seek, #inspect-canvas, #component-copy[tabindex="0"]',
     ),
-  ].filter((node) => !node.closest("[hidden]") && node.getClientRects().length);
+  ].filter(
+    (node) =>
+      !node.disabled &&
+      !node.closest("[hidden]") &&
+      node.getClientRects().length,
+  );
   const first = candidates[0],
     last = candidates.at(-1);
   if (event.shiftKey && document.activeElement === first) {
@@ -531,6 +629,13 @@ inspectCanvas.addEventListener(
 );
 inspectCanvas.addEventListener("keydown", (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    const parts = componentData();
+    const index = parts.findIndex((part) => part.id === INSPECTOR.selected);
+    selectComponent(parts[(index + 1) % parts.length].id);
+    return;
+  }
   const move = {
     ArrowLeft: [-0.1, 0],
     ArrowRight: [0.1, 0],
@@ -555,6 +660,11 @@ inspectCanvas.addEventListener("keydown", (event) => {
 });
 // Shared by the story renderer without rebuilding the canvas or project data.
 globalThis.MODEL_VIEWER = {
+  fold: viewerModes.fold,
+  mode: viewerModes.mode,
+  get leaving() {
+    return viewerModes.leaving;
+  },
   modelHull,
   prepareInspector,
   openInspector,

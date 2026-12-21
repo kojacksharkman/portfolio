@@ -4,18 +4,18 @@ globalThis.PORTFOLIO_COMPONENTS = {
     {
       id: "terrain",
       name: "Incident map",
-      what: "The map shows where a sensor detected a possible emergency.",
-      how: "GeoDispatch reads the location in the alert and places a marker on a live map. Nearby alerts appear on the same map.",
-      why: "If several sensors report flooding, a dispatcher can see whether the reports come from the same area.",
+      what: "The map shows the earthquake danger zone and the devices inside it.",
+      how: "PostGIS checks each device’s location against the boundaries of the affected area. MapLibre displays the results on the dashboard.",
+      why: "An operator can see which devices may need an evacuation warning without checking addresses one by one.",
       scope:
         "My teammates built the map. I helped keep the services behind it running.",
     },
     {
       id: "coordination",
       name: "Response desk",
-      what: "Emergency teams can review new alerts together and decide which need attention first.",
-      how: "The screen shows what each sensor detected and where. AI suggests which alerts to check first, and the team decides where to send help.",
-      why: "When several alerts arrive at once, the team can compare them before deciding where to send help.",
+      what: "Operators review suggested evacuation messages and rescue actions, then claim and track tasks.",
+      how: "A local AI model recommends actions. If it fails, the system uses predefined rules. The dashboard shows recorded decisions and task updates as they happen.",
+      why: "If two operators try to claim the same rescue task at once, only one claim succeeds. The rest of the team can see who is handling it.",
       scope:
         "My team built this screen. I set up checks to help us spot problems that could interrupt it.",
     },

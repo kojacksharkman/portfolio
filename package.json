@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/build-static.mjs",
-    "lint": "oxlint contact.js signals.js sculptures.js system-models.js script.js projects.js components.js component-art.js inspector.js navigation.js journey.js flight.js jumps.js handoff.js scripts/build-static.mjs scripts/vendor-lenis.mjs scripts/test-motion.mjs api/messages.js inbox/app.js scripts/test-inbox.mjs",
+    "lint": "oxlint contact.js signals.js sculptures.js system-models.js script.js projects.js components.js component-art.js scenarios.js film.js story-art.js inspector.js navigation.js journey.js flight.js jumps.js handoff.js scripts/build-static.mjs scripts/vendor-lenis.mjs scripts/test-motion.mjs api/messages.js inbox/app.js scripts/test-inbox.mjs",
     "preview": "vite preview",
     "test": "node --check contact.js && node --check signals.js && node --check sculptures.js && node --check system-models.js && node --check script.js && node --check projects.js && node --check components.js && node --check component-art.js && node --check inspector.js && node --check navigation.js && node --check journey.js && node --check flight.js && node --check jumps.js && node --check handoff.js && node scripts/test-motion.mjs && node --check inbox/app.js && node scripts/test-inbox.mjs",
     "predev": "node scripts/vendor-lenis.mjs"
