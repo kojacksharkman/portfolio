@@ -1,8 +1,8 @@
 # Houssam El Mossaid Idrissi · Software Engineer
 
-**[Visit the live portfolio](https://portfolio-eight-gamma-tvjx8ra1qv.vercel.app/)**
+**[Visit the live portfolio](https://houssam-idrissi.vercel.app/)**
 
-[![Many worlds within one mind. Three overlapping windows illustrate the portfolio’s visual theme.](assets/portfolio-preview.png)](https://portfolio-eight-gamma-tvjx8ra1qv.vercel.app/)
+[![Many worlds within one mind. Three overlapping windows illustrate the portfolio’s visual theme.](assets/portfolio-preview.png)](https://houssam-idrissi.vercel.app/)
 
 What happens between an earthquake alert and a rescue team taking a task? How does a server turn a stream of bytes into a web page? I built this portfolio to show how the systems behind those interactions work and where I contributed.
 
@@ -10,10 +10,10 @@ What happens between an earthquake alert and a rescue team taking a task? How do
 
 | Project | What you can explore | My contribution |
 | --- | --- | --- |
-| [GeoDispatch](https://portfolio-eight-gamma-tvjx8ra1qv.vercel.app/#projects/geodispatch) | An earthquake response prototype that maps affected areas and helps operators coordinate rescue tasks. | Service monitoring, centralized logs, health checks, database recovery and HTTPS deployment. |
-| [Webserv](https://portfolio-eight-gamma-tvjx8ra1qv.vercel.app/#projects/webserv) | How a C++98 web server reads an HTTP/1.1 request across multiple network reads and sends a response. | Incremental request parsing, payload validation and response formatting. |
-| [ft_irc](https://portfolio-eight-gamma-tvjx8ra1qv.vercel.app/#projects/ft-irc) | How a chat bot answers requests in public channels and private conversations. | Bot commands, message routing and media recommendations by genre. |
-| [Inception](https://portfolio-eight-gamma-tvjx8ra1qv.vercel.app/#projects/inception) | How Nginx, WordPress and MariaDB serve a website from separate containers. | Built and configured the full stack, including TLS, private networking and persistent storage. |
+| [GeoDispatch](https://houssam-idrissi.vercel.app/#projects/geodispatch) | An earthquake response prototype that maps affected areas and helps operators coordinate rescue tasks. | Service monitoring, centralized logs, health checks, database recovery and HTTPS deployment. |
+| [Webserv](https://houssam-idrissi.vercel.app/#projects/webserv) | How a C++98 web server reads an HTTP/1.1 request across multiple network reads and sends a response. | Incremental request parsing, payload validation and response formatting. |
+| [ft_irc](https://houssam-idrissi.vercel.app/#projects/ft-irc) | How a chat bot answers requests in public channels and private conversations. | Bot commands, message routing and media recommendations by genre. |
+| [Inception](https://houssam-idrissi.vercel.app/#projects/inception) | How Nginx, WordPress and MariaDB serve a website from separate containers. | Built and configured the full stack, including TLS, private networking and persistent storage. |
 
 Choose **Watch story** for a short narrated scenario with captions, or **See how it works** for a component walkthrough. In **Inspect in 3D**, rotate the model and select a part to learn what it does and why it matters.
 

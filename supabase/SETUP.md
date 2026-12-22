@@ -17,7 +17,7 @@ The database permits one owner. It checks the owner UUID, linked Google identity
 ## 2. Connect Google and Cloudflare
 
 1. In Supabase **Authentication → Providers → Google**, copy the callback URL. Configure a web OAuth client in [Google Cloud](https://console.cloud.google.com/auth/clients) with that exact authorized redirect URI. Add the production portfolio origin as an authorized JavaScript origin. For a Google app in testing, add only your account as a test user. Put the Google client ID and secret in Supabase. [Google provider guide](https://supabase.com/docs/guides/auth/social-login/auth-google)
-2. In Supabase **Authentication → URL Configuration**, set the site URL to your production origin. Allow the exact callback to the inbox, e.g. `https://portfolio-eight-gamma-tvjx8ra1qv.vercel.app/inbox/`. Use the actual stable production domain for every step. Set JWT expiry to 3600 seconds or less. The inbox keeps the session in tab storage and signs out on expiry.
+2. In Supabase **Authentication → URL Configuration**, set the site URL to your production origin. Allow the exact callback to the inbox, e.g. `https://houssam-idrissi.vercel.app/inbox/`. Use the actual stable production domain for every step. Set JWT expiry to 3600 seconds or less. The inbox keeps the session in tab storage and signs out on expiry.
 3. Create a **Managed** widget in [Cloudflare Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) for the same hostname. Copy both keys.
 
 ## 3. Configure Vercel
@@ -31,7 +31,7 @@ Set these under **Project → Settings → Environment Variables → Production*
 | SUPABASE_SECRET_KEY | Server secret starting with sb_secret_ from Supabase API Keys |
 | TURNSTILE_SITE_KEY | Public widget site key |
 | TURNSTILE_SECRET_KEY | Private widget secret |
-| PORTFOLIO_HOST | Production hostname only, e.g. portfolio-eight-gamma-tvjx8ra1qv.vercel.app |
+| PORTFOLIO_HOST | Production hostname only, e.g. houssam-idrissi.vercel.app |
 
 ## 4. Check the live deployment
 
